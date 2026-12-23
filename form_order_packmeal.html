@@ -156,6 +156,7 @@
         <div id="pasteMsg" class="msg"></div>
       </div>
       <p class="hint">Tidak mengisi berarti tidak memesan packmeal/snack pada tanggal tersebut. Kosong dihitung 0.</p>
+      <h3 style="font-size:14px;margin:0 0 6px">Order - Packmeal Lapangan</h3>
       <div class="table-wrap">
         <table>
           <thead>
@@ -425,15 +426,6 @@ function fillFromPrevious(){
   let prev = {};
   try { prev = JSON.parse(localStorage.getItem(prevStorageKey()) || "{}"); } catch(e){}
   let changed = false;
-
-  DEPTS.forEach(dept => COLS.forEach(col => {
-    const pv = prev[dept] && prev[dept][col];
-    if (pv !== undefined && !(data[dept] && data[dept][col] !== undefined)) {
-      data[dept] = data[dept] || {};
-      data[dept][col] = pv;
-      changed = true;
-    }
-  }));
 
   MESS_KEYS.forEach(([k]) => {
     const pv = prev._mess && prev._mess[k];
