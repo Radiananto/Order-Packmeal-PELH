@@ -95,6 +95,8 @@
   .dk-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
   .dk-empty{color:#8b84b3;padding:20px;text-align:center}
   .dk-table-wrap{overflow-x:auto;margin-bottom:14px}
+  .dk-tip{position:fixed;display:none;pointer-events:none;background:#0f0b1f;border:1px solid #a78bfa;color:#fff;padding:8px 11px;border-radius:8px;font-size:12px;line-height:1.6;z-index:99;box-shadow:0 8px 20px rgba(0,0,0,.45);white-space:nowrap}
+  .dk-tip.on{display:block}
   #pageMonitor table{width:100%;border-collapse:collapse;font-size:12px;min-width:0}
   #pageMonitor th,#pageMonitor td{border:1px solid #2f2758;padding:6px 8px;text-align:center;color:#e7e3f5}
   #pageMonitor th{background:#2a2350;color:#c9c2ea;font-size:11px}
@@ -330,6 +332,7 @@
         <div id="dkTables"></div>
       </div>
     </div>
+    <div id="dkTip" class="dk-tip"></div>
   </section>
 
 </main>
@@ -995,6 +998,13 @@ function niceMax(v){
   return Math.ceil(v / p) * p;
 }
 
+const DK_LINES = [
+  { f: m => m.pm1, c: "#a78bfa", l: "Packmeal Shift 1" },
+  { f: m => m.pm2, c: "#34d399", l: "Packmeal Shift 2" },
+  { f: m => m.jb, c: "#f5b82e", l: "Order Mess Jaya Bersama" },
+  { f: m => m.mess, c: "#f472b6", l: "Makan Level 1" }
+];
+
 function lineSVG(series, selIdx){
   const lines = [
     { f: m => m.pm1, c: "#a78bfa", l: "Packmeal Shift 1" },
@@ -1059,12 +1069,17 @@ function donutSVG(kotak, menu){
     </div>`;
 }
 
-function miniBars(series, idx, f, color){
+function fmtShort(ds){
+  return ds.slice(8, 10) + "/" + ds.slice(5, 7);
+}
+
+function miniBars(series, idx, f, color, label){
   const from = Math.max(0, idx - 6);
-  const vals = series.slice(from, idx + 1).map(s => f(s.m));
+  const items = series.slice(from, idx + 1);
+  const vals = items.map(s => f(s.m));
   const mx = Math.max(1, ...vals);
-  return `<div class="dk-bars">${vals.map(v =>
-    `<div style="height:${Math.max(6, v / mx * 100)}%;background:${color}"></div>`).join("")}</div>`;
+  return `<div class="dk-bars">${vals.map((v, i) =>
+    `<div data-tip="${label} · ${fmtShort(items[i].date)}: ${v}" style="height:${Math.max(6, v / mx * 100)}%;background:${color}"></div>`).join("")}</div>`;
 }
 
 function buildTables(obj){
@@ -1159,10 +1174,12 @@ function renderMonitor(){
     { l: "Makan Level 1", v: tot.mess, f: m => m.mess, c: "#f472b6" }
   ];
   $("dkKpis").innerHTML = kpis.map(k =>
-    `<div class="dk-card dk-kpi"><div class="val">${k.v}</div><div class="lbl">${k.l} (bulan ini)</div>${miniBars(series, selIdx, k.f, k.c)}</div>`
+    `<div class="dk-card dk-kpi"><div class="val">${k.v}</div><div class="lbl">${k.l} (bulan ini)</div>${miniBars(series, selIdx, k.f, k.c, k.l)}</div>`
   ).join("");
 
   $("dkLine").innerHTML = lineSVG(series, selIdx);
+  const chart = $("dkLine").querySelector("svg");
+  if (chart) chart.__series = series;
   $("dkDonut").innerHTML = donutSVG(tot.kotak, tot.menu);
   $("dkTables").innerHTML = buildTables(selObj);
   $("dkDateLabel").textContent = "– " + formatTanggal(date);
@@ -1185,6 +1202,47 @@ $("dkDate").addEventListener("change", () => {
   if (![...$("dkMonth").options].some(o => o.value === ym)) fillMonthOptions(ym);
   renderMonitor();
 });
+
+/* ---------- POP-UP GRAFIK ---------- */
+function showTip(e, html){
+  const tip = $("dkTip");
+  tip.innerHTML = html;
+  tip.classList.add("on");
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + w > innerWidth - 8) x = e.clientX - w - 14;
+  if (y + h > innerHeight - 8) y = e.clientY - h - 14;
+  tip.style.left = x + "px";
+  tip.style.top = y + "px";
+}
+
+function hideTip(){
+  $("dkTip").classList.remove("on");
+}
+
+function lineTip(e){
+  const svg = e.target.closest && e.target.closest("#dkLine svg");
+  if (!svg || !svg.__series) return false;
+  const rect = svg.getBoundingClientRect();
+  const W = 720, pl = 46, pr = 16;
+  const px = (e.clientX - rect.left) / rect.width * W;
+  const n = svg.__series.length;
+  let idx = Math.round((px - pl) / (W - pl - pr) * (n - 1));
+  idx = Math.max(0, Math.min(n - 1, idx));
+  const s = svg.__series[idx];
+  const rows = DK_LINES.map(L =>
+    `<div><span style="color:${L.c}">●</span> ${L.l}: <b>${L.f(s.m)}</b></div>`).join("");
+  showTip(e, `<div style="color:#c4b5fd;margin-bottom:4px">${formatTanggal(s.date)}</div>${rows}`);
+  return true;
+}
+
+$("pageMonitor").addEventListener("mousemove", e => {
+  const tipEl = e.target.closest && e.target.closest("[data-tip]");
+  if (tipEl) { showTip(e, tipEl.dataset.tip); return; }
+  if (lineTip(e)) return;
+  hideTip();
+});
+$("pageMonitor").addEventListener("mouseleave", hideTip);
 
 /* ---------- START ---------- */
 showPage("monitor");
