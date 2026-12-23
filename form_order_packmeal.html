@@ -286,6 +286,7 @@
       <button class="dk-nav active">Dashboard</button>
       <div class="dk-nav-label">DATA</div>
       <button class="dk-nav" id="dkToInput">Input Order</button>
+      <button class="dk-nav" id="dkOpenSheet">Open Source Data</button>
     </aside>
 
     <div class="dk-main">
@@ -345,6 +346,8 @@ const MESS_KEYS = [["pagi","Makan Pagi Level 1"],["siang","Makan Siang Level 1"]
 const JB_WAKTU = [["pagi","Pagi"],["siang","Siang"],["sore","Sore"],["malam","Malam"]];
 // Isi dengan URL Web App dari Google Apps Script
 const SHEETS_URL = "https://script.google.com/macros/s/AKfycbw3L2tX33UynfvjyxeE3zZvxUFPPtIGquQrsPURzSyKNmvOkdw3MqP-FllPiAhxmaFQ/exec";
+// Link spreadsheet Google Sheet untuk tombol "Open Source Data"
+const SHEET_VIEW_URL = "PASTE_LINK_GOOGLE_SHEET_DI_SINI";
 
 let tanggal = document.getElementById("tanggal");
 let data = {};
@@ -401,6 +404,13 @@ $("backFromInput").addEventListener("click", () => showPage("monitor"));
 $("dkBack").addEventListener("click", () => { window.location.href = "https://radiananto.github.io/HCGS-ONE/index"; });
 $("dkToInput").addEventListener("click", () => showPage("input"));
 $("dkInputBtn").addEventListener("click", () => showPage("input"));
+$("dkOpenSheet").addEventListener("click", () => {
+  if (!SHEET_VIEW_URL || SHEET_VIEW_URL.startsWith("PASTE_")) {
+    alert("Link Google Sheet belum diisi. Isi SHEET_VIEW_URL di bagian script terlebih dahulu.");
+    return;
+  }
+  window.open(SHEET_VIEW_URL, "_blank", "noopener");
+});
 
 /* ---------- LOAD & ISI OTOMATIS ---------- */
 function prevStorageKey(){
