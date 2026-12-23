@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order Packmeal & Snack</title>
+<style>
+  :root{--bg:#f4f6f8;--card:#fff;--line:#d9dee5;--accent:#1f6feb;--ok:#1a7f37;--txt:#1d2430;--muted:#66707d}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--txt);font-size:14px}
+  header{background:#1f2d3d;color:#fff;padding:16px 20px}
+  header h1{margin:0;font-size:18px}
+  header p{margin:4px 0 0;font-size:12px;opacity:.8}
+  main{max-width:1100px;margin:16px auto;padding:0 12px 40px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:14px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+  .toolbar label{font-weight:bold}
+  input[type=date]{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:14px}
+  button{padding:7px 12px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;font-size:13px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{color:#fff;opacity:.9}
+  button.danger{color:#b42318;border-color:#f5c2bd}
+  .tabs{display:flex;gap:6px;margin-bottom:12px}
+  .tabs button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .hint{color:var(--muted);font-size:12px;margin:0 0 10px}
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;min-width:720px}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+  th{background:#eef2f6;font-weight:bold;font-size:12px}
+  td.name,th.name{text-align:left;white-space:nowrap}
+  tfoot td{font-weight:bold;background:#f7f9fb}
+  input.qty{width:72px;padding:5px;border:1px solid var(--line);border-radius:4px;text-align:center;font-size:14px}
+  input.qty:focus{outline:2px solid var(--accent);border-color:transparent}
+  .group-s1{background:#fff8d6 !important}
+  .group-s2{background:#dfeaf9 !important}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+  .stat{border:1px solid var(--line);border-radius:8px;padding:12px;background:#fff}
+  .stat small{color:var(--muted);display:block;font-size:12px}
+  .stat b{font-size:22px}
+  .stat.total{background:#e6f4ea;border-color:#b7e1c1}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .msg{color:var(--ok);font-size:13px;min-height:18px;margin-top:8px}
+  .home{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:24px}
+  .menu-btn{background:#fff;border:1px solid var(--line);border-radius:10px;padding:28px 20px;text-align:left;cursor:pointer}
+  .menu-btn:hover{border-color:var(--accent);color:var(--txt)}
+  .menu-btn h2{margin:0 0 8px;font-size:17px;color:var(--txt)}
+  .menu-btn p{margin:0;color:var(--muted);font-size:13px}
+  .capture{background:#fff;padding:12px;color:#1d2430}
+  td.tot{font-weight:bold}
+  .paste-box{border:1px dashed var(--line);border-radius:8px;padding:12px;margin-bottom:14px;background:#fafbfd}
+  .paste-box h3{margin:0 0 6px;font-size:14px}
+  .paste-box textarea{width:100%;font-family:inherit;font-size:13px;padding:8px;border:1px solid var(--line);border-radius:6px}
+  .cap-title{margin:0 0 10px;font-size:15px;color:#1d2430}
+  #rekapTable{min-width:900px}
+  .hidden{display:none}
+
+  /* ---------- MONITORING (tema gelap) ---------- */
+  #pageMonitor{position:fixed;inset:0;overflow:auto;background:#1a1433;color:#e7e3f5;display:flex;font-size:13px;z-index:50}
+  #pageMonitor.hidden{display:none}
+  #pageMonitor .dk-side{width:200px;flex-shrink:0;background:#161130;border-right:1px solid #2a2350;padding:18px 12px;min-height:100%}
+  .dk-brand{font-weight:bold;font-size:16px;padding:6px 8px 14px;color:#fff}
+  .dk-nav-label{font-size:10px;letter-spacing:1px;color:#8b84b3;margin:16px 8px 6px}
+  #pageMonitor .dk-nav{display:block;width:100%;text-align:left;background:none;border:none;color:#d6d0f0;padding:9px 10px;border-radius:8px;cursor:pointer;font-size:13px;margin-bottom:2px}
+  #pageMonitor .dk-nav:hover{background:#241d47;color:#fff}
+  #pageMonitor .dk-nav.active{background:linear-gradient(90deg,#7c3aed,#c026d3);color:#fff}
+  #pageMonitor .dk-main{flex:1;padding:16px 20px 40px;min-width:0}
+  .dk-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:#211a40;border:1px solid #2f2758;border-radius:10px;padding:12px 16px;margin-bottom:14px}
+  .dk-title{font-weight:bold;font-size:15px;color:#fff}
+  .dk-controls{display:flex;gap:8px;flex-wrap:wrap}
+  #pageMonitor select,#pageMonitor input[type=date]{background:#1a1433;color:#e7e3f5;border:1px solid #3a3266;border-radius:6px;padding:6px 8px;font-size:13px}
+  .dk-hero{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;background:linear-gradient(120deg,#7c3aed,#c026d3);border-radius:12px;padding:20px 22px;margin-bottom:14px;color:#fff}
+  .dk-badge{display:inline-block;background:rgba(255,255,255,.2);font-size:10px;letter-spacing:1px;padding:3px 8px;border-radius:999px;margin-bottom:8px}
+  .dk-hero h2{margin:0 0 4px;font-size:22px}
+  .dk-hero p{margin:0;opacity:.85;font-size:12px}
+  .dk-hero-stats{display:flex;gap:10px;flex-wrap:wrap}
+  .dk-hero-stats div{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:12px 14px;min-width:140px}
+  .dk-hero-stats b{display:block;font-size:22px}
+  .dk-hero-stats span{font-size:11px;opacity:.9}
+  .dk-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:14px}
+  .dk-card{background:#211a40;border:1px solid #2f2758;border-radius:10px;padding:16px;margin-bottom:14px}
+  .dk-card h3{margin:0;font-size:14px;color:#fff}
+  .dk-card .sub{margin:3px 0 12px;color:#8b84b3;font-size:12px}
+  .dk-kpis .dk-card{margin-bottom:0}
+  .dk-kpi .val{font-size:24px;font-weight:bold;color:#fff;margin:6px 0 2px}
+  .dk-kpi .lbl{color:#a9a2cf;font-size:12px}
+  .dk-bars{display:flex;align-items:flex-end;gap:4px;height:44px;margin-top:10px}
+  .dk-bars div{flex:1;border-radius:4px 4px 0 0;min-height:3px}
+  .dk-row{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+  .dk-legend{display:flex;gap:14px;justify-content:center;color:#c9c2ea;font-size:12px;margin-top:6px}
+  .dk-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
+  .dk-empty{color:#8b84b3;padding:20px;text-align:center}
+  .dk-table-wrap{overflow-x:auto;margin-bottom:14px}
+  #pageMonitor table{width:100%;border-collapse:collapse;font-size:12px;min-width:0}
+  #pageMonitor th,#pageMonitor td{border:1px solid #2f2758;padding:6px 8px;text-align:center;color:#e7e3f5}
+  #pageMonitor th{background:#2a2350;color:#c9c2ea;font-size:11px}
+  #pageMonitor td.name,#pageMonitor th.name{text-align:left}
+  #pageMonitor tfoot td{font-weight:bold;background:#241d47;color:#fff}
+  @media (max-width:900px){#pageMonitor .dk-side{display:none}.dk-row{grid-template-columns:1fr}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+
+<header>
+  <h1>Order Packmeal &amp; Snack</h1>
+  <p>Input rekapan dari masing-masing departemen, dan monitoring rekap per tanggal</p>
+</header>
+
+<main>
+
+  <!-- MENU UTAMA -->
+  <section id="pageHome" class="home">
+    <button class="menu-btn" id="goInput">
+      <h2>Input Order Packmeal</h2>
+      <p>Masukkan rekapan order packmeal, snack, mess, dan level 1 per tanggal.</p>
+    </button>
+    <button class="menu-btn" id="goMonitor">
+      <h2>Monitoring Order Packmeal</h2>
+      <p>Lihat dashboard dan rekap order packmeal per bulan maupun per tanggal.</p>
+    </button>
+  </section>
+
+  <!-- INPUT -->
+  <section id="pageInput" class="hidden">
+    <div class="card">
+      <div class="toolbar">
+        <button id="backFromInput">← Menu</button>
+        <label for="tanggal">Tanggal:</label>
+        <input type="date" id="tanggal" value="2026-12-23">
+        <span id="tglText" style="color:var(--muted)"></span>
+      </div>
+      <div class="tabs">
+        <button id="tabInput" class="active">Input Rekapan</button>
+        <button id="tabRekap">Rekap</button>
+      </div>
+    </div>
+
+    <section id="viewInput" class="card">
+      <div class="paste-box">
+        <h3>Tempel rekapan dari WA</h3>
+        <p class="hint">Tempel teks rekapan lengkap. Tanggal dan angka per departemen akan terisi otomatis. Departemen yang tidak disebut dianggap 0. Order Mess Jaya Bersama dan Makan Level 1 tidak ikut berubah.</p>
+        <textarea id="pasteText" rows="8" placeholder="Tempel teks rekapan di sini..."></textarea>
+        <div class="actions">
+          <button class="primary" id="pasteBtn">Isi form dari teks</button>
+          <button id="pasteClear">Kosongkan</button>
+        </div>
+        <div id="pasteMsg" class="msg"></div>
+      </div>
+      <p class="hint">Tidak mengisi berarti tidak memesan packmeal/snack pada tanggal tersebut. Kosong dihitung 0.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th rowspan="2" class="name">Departemen</th>
+              <th colspan="3" class="group-s1">Shift 1</th>
+              <th colspan="3" class="group-s2">Shift 2</th>
+            </tr>
+            <tr>
+              <th class="group-s1">Kotak</th>
+              <th class="group-s1">Menu Sehat</th>
+              <th class="group-s1">Snack</th>
+              <th class="group-s2">Kotak</th>
+              <th class="group-s2">Menu Sehat</th>
+              <th class="group-s2">Snack</th>
+            </tr>
+          </thead>
+          <tbody id="inputBody"></tbody>
+          <tfoot id="inputFoot"></tfoot>
+        </table>
+      </div>
+
+      <div style="margin-top:16px">
+        <h3 style="font-size:14px;margin:0 0 6px">Order Mess – Jaya Bersama</h3>
+        <div class="table-wrap">
+          <table style="min-width:420px">
+            <thead>
+              <tr><th class="name">Waktu</th><th>Jaya Bersama Kotak</th><th>Jaya Bersama Prasmanan</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="name">Pagi</td><td><input type="number" min="0" class="qty jb" data-w="pagi" data-v="kotak"></td><td><input type="number" min="0" class="qty jb" data-w="pagi" data-v="prasmanan"></td></tr>
+              <tr><td class="name">Siang</td><td><input type="number" min="0" class="qty jb" data-w="siang" data-v="kotak"></td><td><input type="number" min="0" class="qty jb" data-w="siang" data-v="prasmanan"></td></tr>
+              <tr><td class="name">Sore</td><td><input type="number" min="0" class="qty jb" data-w="sore" data-v="kotak"></td><td><input type="number" min="0" class="qty jb" data-w="sore" data-v="prasmanan"></td></tr>
+              <tr><td class="name">Malam</td><td><input type="number" min="0" class="qty jb" data-w="malam" data-v="kotak"></td><td><input type="number" min="0" class="qty jb" data-w="malam" data-v="prasmanan"></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="margin-top:16px">
+        <h3 style="font-size:14px;margin:0 0 6px">Makan di Mess – Staff Level 1</h3>
+        <div class="table-wrap">
+          <table style="min-width:360px">
+            <thead>
+              <tr><th class="name">Waktu</th><th>Jumlah Order</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="name">Makan Pagi Level 1</td><td><input type="number" min="0" class="qty mess" data-k="pagi"></td></tr>
+              <tr><td class="name">Makan Siang Level 1</td><td><input type="number" min="0" class="qty mess" data-k="siang"></td></tr>
+              <tr><td class="name">Makan Malam Level 1</td><td><input type="number" min="0" class="qty mess" data-k="malam"></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="danger" id="resetBtn">Reset data tanggal ini</button>
+      </div>
+      <div id="msg" class="msg"></div>
+    </section>
+
+    <section id="viewRekap" class="card hidden">
+      <div class="cards">
+        <div class="stat"><small>Packmeal Shift 1</small><b id="pmS1">0</b></div>
+        <div class="stat"><small>Packmeal Shift 2</small><b id="pmS2">0</b></div>
+        <div class="stat"><small>Snack Shift 1</small><b id="snS1">0</b></div>
+        <div class="stat"><small>Snack Shift 2</small><b id="snS2">0</b></div>
+        <div class="stat total"><small>Orderan Level 1</small><b id="messAll">0</b></div>
+      </div>
+
+      <div id="rekapCapture" class="capture">
+        <h3 id="rekapTitle" class="cap-title"></h3>
+        <div class="table-wrap">
+          <table id="rekapTable">
+            <thead>
+              <tr>
+                <th class="name">Departemen</th>
+                <th class="group-s1">Kotak S1</th>
+                <th class="group-s1">Menu Sehat S1</th>
+                <th class="group-s1">Snack S1</th>
+                <th>Total Packmeal Shift 1</th>
+                <th>Total Snack Shift 1</th>
+                <th class="group-s2">Kotak S2</th>
+                <th class="group-s2">Menu Sehat S2</th>
+                <th class="group-s2">Snack S2</th>
+                <th>Total Packmeal Shift 2</th>
+                <th>Total Snack Shift 2</th>
+              </tr>
+            </thead>
+            <tbody id="rekapBody"></tbody>
+            <tfoot id="rekapFoot"></tfoot>
+          </table>
+        </div>
+        <div class="table-wrap" style="margin-top:14px">
+          <table style="min-width:520px">
+            <thead>
+              <tr><th class="name">Order Mess Jaya Bersama</th><th>Mess Jaya Bersama (Kotak)</th><th>Mess Jaya Bersama (Prasmanan)</th><th>Total</th></tr>
+            </thead>
+            <tbody id="jbRekapBody"></tbody>
+            <tfoot><tr><td class="name">TOTAL</td><td id="jbKotakTotal">0</td><td id="jbPrasTotal">0</td><td id="jbTotal">0</td></tr></tfoot>
+          </table>
+        </div>
+        <div class="table-wrap" style="margin-top:14px">
+          <table style="min-width:360px">
+            <thead>
+              <tr><th class="name">Orderan Level 1</th><th>Jumlah</th></tr>
+            </thead>
+            <tbody id="messRekapBody"></tbody>
+            <tfoot><tr><td class="name">TOTAL</td><td id="messTotal">0</td></tr></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="shareImgBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-3px;margin-right:6px"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91C21.96 6.45 17.5 2 12.04 2zm0 18.13h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.37c0-4.54 3.7-8.23 8.24-8.23 2.2 0 4.27.86 5.83 2.41a8.18 8.18 0 0 1 2.41 5.82c0 4.54-3.7 8.25-8.24 8.25zm4.52-6.17c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.79.98-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.87.85-.87 2.07s.89 2.4 1.01 2.56c.12.17 1.75 2.67 4.24 3.75.59.26 1.06.41 1.42.52.6.19 1.14.16 1.57.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.11-.23-.17-.48-.29z"/></svg>Bagikan gambar ke WA</button>
+        <button id="csvBtn">Unduh CSV</button>
+        <button class="primary" id="sheetsBtn">Simpan ke Sheets</button>
+      </div>
+      <div id="msg2" class="msg"></div>
+    </section>
+  </section>
+
+  <!-- MONITORING -->
+  <section id="pageMonitor" class="hidden">
+    <aside class="dk-side">
+      <div class="dk-brand">Order Packmeal</div>
+      <div class="dk-nav-label">HALAMAN</div>
+      <button class="dk-nav" id="dkBack">← Menu Utama</button>
+      <div class="dk-nav-label">OVERVIEW</div>
+      <button class="dk-nav active">Dashboard</button>
+      <div class="dk-nav-label">DATA</div>
+      <button class="dk-nav" id="dkToInput">Input Order</button>
+    </aside>
+
+    <div class="dk-main">
+      <div class="dk-top">
+        <div class="dk-title" id="dkTitle">Dashboard Order Packmeal</div>
+        <div class="dk-controls">
+          <select id="dkMonth"></select>
+          <input type="date" id="dkDate">
+        </div>
+      </div>
+
+      <div class="dk-hero">
+        <div>
+          <span class="dk-badge">DASHBOARD</span>
+          <h2>Rekap Order Packmeal KPP PELH</h2>
+          <p id="dkHeroSub"></p>
+        </div>
+        <div class="dk-hero-stats">
+          <div><b id="dkHeroPm">0</b><span>Packmeal tgl terpilih</span></div>
+          <div><b id="dkHeroSn">0</b><span>Snack tgl terpilih</span></div>
+          <div><b id="dkHeroMess">0</b><span>Mess L1 tgl terpilih</span></div>
+        </div>
+      </div>
+
+      <div class="dk-kpis" id="dkKpis"></div>
+
+      <div class="dk-row">
+        <div class="dk-card">
+          <h3>Packmeal per Hari</h3>
+          <div class="sub">Total packmeal tiap tanggal pada bulan terpilih</div>
+          <div id="dkLine"></div>
+        </div>
+        <div class="dk-card">
+          <h3>Komposisi Packmeal</h3>
+          <div class="sub">Kotak vs Menu Sehat, bulan terpilih</div>
+          <div id="dkDonut"></div>
+        </div>
+      </div>
+
+      <div class="dk-card">
+        <h3>Rekap Tanggal <span id="dkDateLabel"></span></h3>
+        <div class="sub">Rincian order pada tanggal yang dipilih</div>
+        <div id="dkTables"></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+const DEPTS = ["Plant","SM","ENG","PROD PE","SHE","ICT","HCGS","Security"];
+const COLS = ["s1k","s1m","s1s","s2k","s2m","s2s"];
+const HEAD = ["Kotak S1","Menu Sehat S1","Snack S1","Kotak S2","Menu Sehat S2","Snack S2"];
+const MESS_KEYS = [["pagi","Makan Pagi Level 1"],["siang","Makan Siang Level 1"],["malam","Makan Malam Level 1"]];
+const JB_WAKTU = [["pagi","Pagi"],["siang","Siang"],["sore","Sore"],["malam","Malam"]];
+// Isi dengan URL Web App dari Google Apps Script
+const SHEETS_URL = "https://script.google.com/macros/s/AKfycbw3L2tX33UynfvjyxeE3zZvxUFPPtIGquQrsPURzSyKNmvOkdw3MqP-FllPiAhxmaFQ/exec";
+
+let tanggal = document.getElementById("tanggal");
+let data = {};
+
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, "0");
+
+function formatTanggal(v){
+  const [y,m,d] = v.split("-").map(Number);
+  return new Date(y, m-1, d).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+}
+
+function monthLabel(ym){
+  const [y,m] = ym.split("-").map(Number);
+  return new Date(y, m-1, 1).toLocaleDateString("id-ID",{month:"long",year:"numeric"});
+}
+
+function keyFor(v){ return "pm-order-" + v; }
+function storageKey(){ return keyFor(tanggal.value); }
+
+function readDay(v){
+  try { return JSON.parse(localStorage.getItem(keyFor(v)) || "{}"); }
+  catch(e){ return {}; }
+}
+
+function save(){
+  try { localStorage.setItem(storageKey(), JSON.stringify(data)); }
+  catch(e){ showMsg("Gagal menyimpan ke browser.", "msg"); }
+}
+
+/* ---------- NAVIGASI ---------- */
+function showPage(name){
+  $("pageHome").classList.toggle("hidden", name !== "home");
+  $("pageInput").classList.toggle("hidden", name !== "input");
+  $("pageMonitor").classList.toggle("hidden", name !== "monitor");
+  if (name === "input") {
+    load();
+    renderInput();
+    renderRekap();
+    showTab("input");
+  }
+  if (name === "monitor") {
+    if (!$("dkDate").value) $("dkDate").value = tanggal.value;
+    fillMonthOptions($("dkDate").value.slice(0,7));
+    renderMonitor();
+    $("pageMonitor").scrollTop = 0;
+  }
+  window.scrollTo(0, 0);
+}
+
+$("goInput").addEventListener("click", () => showPage("input"));
+$("goMonitor").addEventListener("click", () => showPage("monitor"));
+$("backFromInput").addEventListener("click", () => showPage("home"));
+$("dkBack").addEventListener("click", () => showPage("home"));
+$("dkToInput").addEventListener("click", () => showPage("input"));
+
+/* ---------- LOAD & ISI OTOMATIS ---------- */
+function prevStorageKey(){
+  const [y,m,d] = tanggal.value.split("-").map(Number);
+  const p = new Date(y, m-1, d-1);
+  return keyFor(p.getFullYear() + "-" + pad(p.getMonth()+1) + "-" + pad(p.getDate()));
+}
+
+// Kolom yang masih kosong (belum pernah diisi) diisi dengan nilai hari sebelumnya.
+function fillFromPrevious(){
+  let prev = {};
+  try { prev = JSON.parse(localStorage.getItem(prevStorageKey()) || "{}"); } catch(e){}
+  let changed = false;
+
+  DEPTS.forEach(dept => COLS.forEach(col => {
+    const pv = prev[dept] && prev[dept][col];
+    if (pv !== undefined && !(data[dept] && data[dept][col] !== undefined)) {
+      data[dept] = data[dept] || {};
+      data[dept][col] = pv;
+      changed = true;
+    }
+  }));
+
+  MESS_KEYS.forEach(([k]) => {
+    const pv = prev._mess && prev._mess[k];
+    if (pv !== undefined && !(data._mess && data._mess[k] !== undefined)) {
+      data._mess = data._mess || {};
+      data._mess[k] = pv;
+      changed = true;
+    }
+  });
+
+  JB_WAKTU.forEach(([w]) => ["kotak","prasmanan"].forEach(v => {
+    const pv = prev._jb && prev._jb[w] && prev._jb[w][v];
+    if (pv !== undefined && !(data._jb && data._jb[w] && data._jb[w][v] !== undefined)) {
+      data._jb = data._jb || {};
+      data._jb[w] = data._jb[w] || {};
+      data._jb[w][v] = pv;
+      changed = true;
+    }
+  }));
+
+  if (changed) save();
+}
+
+function load(){
+  try { data = JSON.parse(localStorage.getItem(storageKey()) || "{}"); }
+  catch(e){ data = {}; }
+  fillFromPrevious();
+  $("tglText").textContent = formatTanggal(tanggal.value);
+}
+
+function val(dept, col){
+  return Number(data[dept] && data[dept][col]) || 0;
+}
+
+function messVal(k){
+  return Number(data._mess && data._mess[k]) || 0;
+}
+
+function jbVal(w, v){
+  return Number(data._jb && data._jb[w] && data._jb[w][v]) || 0;
+}
+
+function showMsg(text, id="msg"){
+  const el = $(id);
+  el.textContent = text;
+  setTimeout(() => { if (el.textContent === text) el.textContent = ""; }, 2500);
+}
+
+/* ---------- INPUT ---------- */
+function renderInput(){
+  const body = $("inputBody");
+  body.innerHTML = "";
+  DEPTS.forEach(dept => {
+    const tr = document.createElement("tr");
+    const tdName = document.createElement("td");
+    tdName.className = "name";
+    tdName.textContent = dept;
+    tr.appendChild(tdName);
+    COLS.forEach((col, i) => {
+      const td = document.createElement("td");
+      td.className = i < 3 ? "group-s1" : "group-s2";
+      const inp = document.createElement("input");
+      inp.type = "number";
+      inp.min = "0";
+      inp.className = "qty";
+      inp.value = data[dept] && data[dept][col] !== undefined ? data[dept][col] : "";
+      inp.dataset.dept = dept;
+      inp.dataset.col = col;
+      td.appendChild(inp);
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+  renderInputFoot();
+  renderMessInputs();
+  renderJbInputs();
+}
+
+function renderInputFoot(){
+  const tr = document.createElement("tr");
+  const td0 = document.createElement("td");
+  td0.className = "name";
+  td0.textContent = "TOTAL";
+  tr.appendChild(td0);
+  COLS.forEach(col => {
+    const td = document.createElement("td");
+    td.textContent = DEPTS.reduce((s, d) => s + val(d, col), 0);
+    tr.appendChild(td);
+  });
+  $("inputFoot").innerHTML = "";
+  $("inputFoot").appendChild(tr);
+}
+
+function renderMessInputs(){
+  document.querySelectorAll("input.mess").forEach(inp => {
+    const raw = data._mess && data._mess[inp.dataset.k];
+    inp.value = raw !== undefined ? raw : "";
+  });
+}
+
+function renderJbInputs(){
+  document.querySelectorAll("input.jb").forEach(inp => {
+    const raw = data._jb && data._jb[inp.dataset.w] && data._jb[inp.dataset.w][inp.dataset.v];
+    inp.value = raw !== undefined ? raw : "";
+  });
+}
+
+$("inputBody").addEventListener("input", e => {
+  const inp = e.target;
+  if (!inp.matches("input.qty")) return;
+  const { dept, col } = inp.dataset;
+  const n = parseInt(inp.value, 10);
+  data[dept] = data[dept] || {};
+  if (isNaN(n) || n < 0) delete data[dept][col];
+  else data[dept][col] = n;
+  save();
+  renderInputFoot();
+});
+
+document.querySelectorAll("input.mess").forEach(inp => {
+  inp.addEventListener("input", () => {
+    const n = parseInt(inp.value, 10);
+    data._mess = data._mess || {};
+    if (isNaN(n) || n < 0) delete data._mess[inp.dataset.k];
+    else data._mess[inp.dataset.k] = n;
+    save();
+  });
+});
+
+document.querySelectorAll("input.jb").forEach(inp => {
+  inp.addEventListener("input", () => {
+    const n = parseInt(inp.value, 10);
+    const w = inp.dataset.w, v = inp.dataset.v;
+    data._jb = data._jb || {};
+    data._jb[w] = data._jb[w] || {};
+    if (isNaN(n) || n < 0) delete data._jb[w][v];
+    else data._jb[w][v] = n;
+    save();
+  });
+});
+
+$("resetBtn").addEventListener("click", () => {
+  if (!confirm("Hapus semua data rekapan untuk tanggal " + formatTanggal(tanggal.value) + "?")) return;
+  data = {};
+  localStorage.removeItem(storageKey());
+  renderInput();
+  showMsg("Data tanggal ini sudah dihapus.");
+});
+
+/* ---------- REKAP (INPUT) ---------- */
+function rowValues(dept){
+  const v = COLS.map(c => val(dept, c));
+  return { cols: v, pm: v[0] + v[1] + v[3] + v[4], sn: v[2] + v[5] };
+}
+
+// Per departemen: kolom input + total dipisah per shift
+function deptRekap(dept){
+  const c = COLS.map(col => val(dept, col));
+  return { c, pm1: c[0] + c[1], pm2: c[3] + c[4], sn1: c[2], sn2: c[5] };
+}
+
+// Urutan kolom tabel: total packmeal & snack shift 1 setelah snack S1, shift 2 setelah snack S2
+const BOLD_COLS = [3, 4, 8, 9];
+function rekapCells(a){ return [a[0], a[1], a[2], a[6], a[8], a[3], a[4], a[5], a[7], a[9]]; }
+
+// [kotak1, menu1, snack1, kotak2, menu2, snack2, pm1, pm2, sn1, sn2]
+function rekapTotals(){
+  const t = [0,0,0,0,0,0,0,0,0,0];
+  DEPTS.forEach(d => {
+    const r = deptRekap(d);
+    [...r.c, r.pm1, r.pm2, r.sn1, r.sn2].forEach((n, i) => t[i] += n);
+  });
+  return t;
+}
+
+function renderRekap(){
+  $("rekapTitle").textContent = "Rekap Order Packmeal – " + formatTanggal(tanggal.value);
+  const body = $("rekapBody");
+  body.innerHTML = "";
+  DEPTS.forEach(dept => {
+    const r = deptRekap(dept);
+    const tr = document.createElement("tr");
+    const tdName = document.createElement("td");
+    tdName.className = "name";
+    tdName.textContent = dept;
+    tr.appendChild(tdName);
+    rekapCells([...r.c, r.pm1, r.pm2, r.sn1, r.sn2]).forEach((n, i) => {
+      const td = document.createElement("td");
+      td.textContent = n;
+      if (BOLD_COLS.includes(i)) td.className = "tot";
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+
+  const t = rekapTotals();
+  const foot = $("rekapFoot");
+  foot.innerHTML = "";
+  const tr = document.createElement("tr");
+  const td0 = document.createElement("td");
+  td0.className = "name";
+  td0.textContent = "TOTAL";
+  tr.appendChild(td0);
+  rekapCells(t).forEach((n, i) => { const td = document.createElement("td"); td.textContent = n; if (BOLD_COLS.includes(i)) td.className = "tot"; tr.appendChild(td); });
+  foot.appendChild(tr);
+
+  $("pmS1").textContent = t[6];
+  $("pmS2").textContent = t[7];
+  $("snS1").textContent = t[8];
+  $("snS2").textContent = t[9];
+  renderMessRekap();
+  renderJbRekap();
+}
+
+function renderMessRekap(){
+  const body = $("messRekapBody");
+  body.innerHTML = "";
+  let total = 0;
+  MESS_KEYS.forEach(([k, label]) => {
+    const n = messVal(k);
+    total += n;
+    const tr = document.createElement("tr");
+    const td1 = document.createElement("td");
+    td1.className = "name";
+    td1.textContent = label;
+    const td2 = document.createElement("td");
+    td2.textContent = n;
+    tr.appendChild(td1);
+    tr.appendChild(td2);
+    body.appendChild(tr);
+  });
+  $("messTotal").textContent = total;
+  $("messAll").textContent = total;
+}
+
+function renderJbRekap(){
+  const body = $("jbRekapBody");
+  body.innerHTML = "";
+  let tK = 0, tP = 0;
+  JB_WAKTU.forEach(([w, label]) => {
+    const k = jbVal(w, "kotak"), p = jbVal(w, "prasmanan");
+    tK += k; tP += p;
+    const tr = document.createElement("tr");
+    [label, k, p, k + p].forEach((x, i) => {
+      const td = document.createElement("td");
+      if (i === 0) td.className = "name";
+      td.textContent = x;
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+  $("jbKotakTotal").textContent = tK;
+  $("jbPrasTotal").textContent = tP;
+  $("jbTotal").textContent = tK + tP;
+}
+
+function tableRows(){
+  const rows = [["Departemen", "Kotak S1", "Menu Sehat S1", "Snack S1", "Total Packmeal Shift 1", "Total Snack Shift 1", "Kotak S2", "Menu Sehat S2", "Snack S2", "Total Packmeal Shift 2", "Total Snack Shift 2"]];
+  DEPTS.forEach(d => {
+    const r = deptRekap(d);
+    rows.push([d, ...rekapCells([...r.c, r.pm1, r.pm2, r.sn1, r.sn2])]);
+  });
+  rows.push(["TOTAL", ...rekapCells(rekapTotals())]);
+  rows.push([]);
+  rows.push(["ORDER MESS JAYA BERSAMA", "Mess Jaya Bersama (Kotak)", "Mess Jaya Bersama (Prasmanan)", "Total"]);
+  JB_WAKTU.forEach(([w, label]) => {
+    const k = jbVal(w, "kotak"), p = jbVal(w, "prasmanan");
+    rows.push([label, k, p, k + p]);
+  });
+  rows.push([]);
+  rows.push(["ORDERAN LEVEL 1", "Jumlah"]);
+  MESS_KEYS.forEach(([k, label]) => rows.push([label, messVal(k)]));
+  return rows;
+}
+
+function buildWaText(){
+  const out = ["*ORDERAN PACK MEAL & SNACK*", "untuk " + formatTanggal(tanggal.value), ""];
+  [["SHIFT 1", "1"], ["SHIFT 2", "2"]].forEach(([title, s]) => {
+    out.push("*" + title + "*");
+    const rows = DEPTS.map(d => ({ d, k: val(d, "s"+s+"k"), m: val(d, "s"+s+"m"), n: val(d, "s"+s+"s") }))
+      .filter(r => r.k || r.m || r.n);
+    if (!rows.length) out.push("- Tidak ada order");
+    rows.forEach(r => out.push(`- ${r.d}: Kotak ${r.k} | Menu Sehat ${r.m} | Snack ${r.n}`));
+    out.push("");
+  });
+  const jb = JB_WAKTU.map(([w, l]) => ({ l, k: jbVal(w, "kotak"), p: jbVal(w, "prasmanan") })).filter(r => r.k || r.p);
+  if (jb.length) {
+    out.push("*ORDER MESS JAYA BERSAMA*");
+    jb.forEach(r => out.push(`- ${r.l}: Kotak ${r.k} | Prasmanan ${r.p}`));
+    out.push("");
+  }
+  const mess = MESS_KEYS.map(([k, l]) => ({ l, n: messVal(k) }));
+  if (mess.some(r => r.n)) {
+    out.push("*ORDERAN LEVEL 1*");
+    out.push(mess.map(r => `${r.l.replace("Makan ", "")}: ${r.n}`).join(" | "));
+    out.push("");
+  }
+  const t = rekapTotals();
+  out.push(`*TOTAL PACKMEAL SHIFT 1: ${t[6]}*`, `*TOTAL PACKMEAL SHIFT 2: ${t[7]}*`);
+  out.push(`*TOTAL SNACK SHIFT 1: ${t[8]}*`, `*TOTAL SNACK SHIFT 2: ${t[9]}*`);
+  return out.join("\n");
+}
+
+$("csvBtn").addEventListener("click", () => {
+  const csv = tableRows().map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "rekap-packmeal-" + tanggal.value + ".csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+$("shareImgBtn").addEventListener("click", async () => {
+  if (typeof html2canvas === "undefined") {
+    showMsg("Pembuat gambar belum termuat. Cek koneksi internet, atau gunakan Bagikan ke WA (teks).", "msg2");
+    return;
+  }
+  showMsg("Membuat gambar...", "msg2");
+  try {
+    const canvas = await html2canvas($("rekapCapture"), { scale: 2, backgroundColor: "#ffffff" });
+    const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
+    const fname = "rekap-packmeal-" + tanggal.value + ".png";
+    const file = new File([blob], fname, { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: "Rekap Packmeal", text: buildWaText() });
+      showMsg("Gambar dibagikan.", "msg2");
+      return;
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = fname;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    window.open("https://wa.me/?text=" + encodeURIComponent(buildWaText()), "_blank");
+    showMsg("Gambar sudah diunduh. Lampirkan gambar tersebut di WhatsApp.", "msg2");
+  } catch (e) {
+    if (e && e.name === "AbortError") return;
+    showMsg("Gagal membuat gambar. Coba Bagikan ke WA (teks).", "msg2");
+  }
+});
+
+/* ---------- SIMPAN KE SHEETS ---------- */
+function buildPayload(){
+  const t = tanggal.value;
+  const dept = [];
+  const sums = [0,0,0,0,0,0,0,0];
+  DEPTS.forEach(d => {
+    const r = rowValues(d);
+    dept.push([t, d, ...r.cols, r.pm, r.sn]);
+    r.cols.forEach((n, i) => sums[i] += n);
+    sums[6] += r.pm;
+    sums[7] += r.sn;
+  });
+  dept.push([t, "TOTAL", ...sums]);
+  const jb = JB_WAKTU.map(([w, label]) => {
+    const k = jbVal(w, "kotak"), p = jbVal(w, "prasmanan");
+    return [t, label, k, p, k + p];
+  });
+  const mess = MESS_KEYS.map(([k, label]) => [t, label, messVal(k)]);
+  return { tanggal: t, dept, jb, mess };
+}
+
+$("sheetsBtn").addEventListener("click", async () => {
+  if (!SHEETS_URL || SHEETS_URL.startsWith("PASTE_")) {
+    showMsg("Isi SHEETS_URL di bagian script terlebih dahulu.", "msg2");
+    return;
+  }
+  showMsg("Menyimpan ke Sheets...", "msg2");
+  try {
+    await fetch(SHEETS_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(buildPayload())
+    });
+    showMsg("Rekap dikirim ke Sheets. Cek tab Rekap Dept di spreadsheet.", "msg2");
+  } catch (e) {
+    showMsg("Gagal mengirim ke Sheets. Cek koneksi internet dan URL Apps Script.", "msg2");
+  }
+});
+
+/* ---------- TEMPEL TEKS REKAPAN ---------- */
+const MONTHS_ID = {januari:1,februari:2,maret:3,april:4,mei:5,juni:6,juli:7,agustus:8,september:9,oktober:10,november:11,desember:12};
+const DEPT_KEYS = {"plant":"Plant","sm":"SM","eng":"ENG","prod pe":"PROD PE","prod dp":"PROD DP","she":"SHE","ict":"ICT","hcgs":"HCGS","hcgs & ict":"HCGS","hcgs & it":"HCGS","security":"Security"};
+
+function parsePasteText(text){
+  const res = { tanggal: null, rows: {}, warnings: [] };
+  const dm = text.match(/(\d{1,2})\s+(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\s+(\d{4})/i);
+  if (dm) res.tanggal = `${dm[3]}-${pad(MONTHS_ID[dm[2].toLowerCase()])}-${pad(Number(dm[1]))}`;
+
+  const ensure = d => {
+    res.rows[d] = res.rows[d] || { s1k:0, s1m:0, s1s:0, s2k:0, s2m:0, s2s:0 };
+    return res.rows[d];
+  };
+
+  let cur = null;
+  text.split(/\r?\n/).forEach(raw => {
+    const line = raw.replace(/[•*\-]/g, " ").replace(/\s+/g, " ").trim();
+    if (!line) return;
+    const low = line.toLowerCase();
+
+    // Baris nama departemen, misal "•Plant" atau "•HCGS & IT"
+    if (DEPT_KEYS[low]) { cur = DEPT_KEYS[low]; ensure(cur); return; }
+
+    // Nama departemen yang diikuti item di baris yang sama, misal "Security kotak s1/s2 = 10/8"
+    let work = line;
+    const hm = line.match(/^([a-z &]+?)\s+(?=(kotak|menu\s*sehat|snack)\b)/i);
+    if (hm && DEPT_KEYS[hm[1].trim().toLowerCase()]) {
+      cur = DEPT_KEYS[hm[1].trim().toLowerCase()];
+      ensure(cur);
+      work = line.slice(hm[0].length);
+    }
+
+    // Baris item, misal "Kotak s1/s2 = 12/3" atau "Menu sehat security = 1"
+    const m = work.match(/^(kotak|menu\s*sehat|snack)\b(.*?)=(.*)$/i);
+    if (!m) return;
+    const kind = /^menu/i.test(m[1]) ? "m" : (/^kotak/i.test(m[1]) ? "k" : "s");
+
+    let dept = cur;
+    const label = m[2].replace(/s1\s*\/\s*s2/gi, " ").replace(/\s+/g, " ").trim().toLowerCase();
+    if (label) {
+      dept = DEPT_KEYS[label] || null;
+      if (!dept) { res.warnings.push(`Departemen tidak dikenali: "${label}"`); return; }
+      ensure(dept);
+    }
+    if (!dept) return;
+
+    const parts = m[3].split("/").map(s => s.trim());
+    const v1 = parts[0] === "" ? NaN : parseInt(parts[0], 10);
+    const v2 = parts.length > 1 && parts[1] !== "" ? parseInt(parts[1], 10) : NaN;
+    const r = ensure(dept);
+    if (!isNaN(v1)) r["s1" + kind] = v1;
+    if (!isNaN(v2)) r["s2" + kind] = v2;
+  });
+  return res;
+}
+
+function applyPaste(text){
+  const p = parsePasteText(text);
+  const found = Object.keys(p.rows);
+  if (!found.length) {
+    $("pasteMsg").textContent = "Tidak ada data departemen yang terbaca. Pastikan teks rekapan sudah lengkap.";
+    return;
+  }
+  if (p.tanggal) tanggal.value = p.tanggal;
+  load();
+  DEPTS.forEach(d => {
+    const r = p.rows[d] || { s1k:0, s1m:0, s1s:0, s2k:0, s2m:0, s2s:0 };
+    data[d] = data[d] || {};
+    COLS.forEach(c => data[d][c] = r[c]);
+  });
+  save();
+  renderInput();
+  renderRekap();
+
+  let msg = "Berhasil diisi untuk " + formatTanggal(tanggal.value) + ". Departemen terbaca: " + found.join(", ") + ".";
+  if (!p.tanggal) msg += " Tanggal tidak terbaca dari teks, jadi memakai tanggal yang sedang dipilih.";
+  if (p.warnings.length) msg += " Catatan: " + p.warnings.join("; ") + ".";
+  $("pasteMsg").textContent = msg;
+}
+
+$("pasteBtn").addEventListener("click", () => applyPaste($("pasteText").value));
+$("pasteClear").addEventListener("click", () => { $("pasteText").value = ""; $("pasteMsg").textContent = ""; });
+
+/* ---------- TAB & TANGGAL INPUT ---------- */
+function showTab(which){
+  const isInput = which === "input";
+  $("viewInput").classList.toggle("hidden", !isInput);
+  $("viewRekap").classList.toggle("hidden", isInput);
+  $("tabInput").classList.toggle("active", isInput);
+  $("tabRekap").classList.toggle("active", !isInput);
+  if (!isInput) renderRekap();
+}
+$("tabInput").addEventListener("click", () => showTab("input"));
+$("tabRekap").addEventListener("click", () => showTab("rekap"));
+
+tanggal.addEventListener("change", () => {
+  load();
+  renderInput();
+  renderRekap();
+});
+
+/* ---------- MONITORING ---------- */
+function gv(obj, dept, col){
+  return Number(obj[dept] && obj[dept][col]) || 0;
+}
+
+function jo(obj, w, v){
+  return Number(obj._jb && obj._jb[w] && obj._jb[w][v]) || 0;
+}
+
+// Angka ringkas untuk satu hari
+function dayMetrics(obj){
+  let kotak = 0, menu = 0, snack = 0, jbK = 0, jbP = 0, mess = 0;
+  DEPTS.forEach(d => {
+    kotak += gv(obj, d, "s1k") + gv(obj, d, "s2k");
+    menu  += gv(obj, d, "s1m") + gv(obj, d, "s2m");
+    snack += gv(obj, d, "s1s") + gv(obj, d, "s2s");
+  });
+  JB_WAKTU.forEach(([w]) => { jbK += jo(obj, w, "kotak"); jbP += jo(obj, w, "prasmanan"); });
+  MESS_KEYS.forEach(([k]) => { mess += Number(obj._mess && obj._mess[k]) || 0; });
+  return { kotak, menu, pm: kotak + menu, snack, jb: jbK + jbP, mess };
+}
+
+// Data setiap tanggal dalam satu bulan (YYYY-MM)
+function monthSeries(ym){
+  const [y, m] = ym.split("-").map(Number);
+  const n = new Date(y, m, 0).getDate();
+  const arr = [];
+  for (let d = 1; d <= n; d++) {
+    const ds = ym + "-" + pad(d);
+    const obj = readDay(ds);
+    arr.push({ date: ds, has: Object.keys(obj).length > 0, m: dayMetrics(obj), obj });
+  }
+  return arr;
+}
+
+// Daftar bulan yang punya data, ditambah bulan terpilih
+function fillMonthOptions(ym){
+  const set = new Set([tanggal.value.slice(0,7), ym]);
+  Object.keys(localStorage).forEach(k => {
+    if (k.startsWith("pm-order-")) set.add(k.slice(9, 16));
+  });
+  const months = [...set].filter(Boolean).sort();
+  $("dkMonth").innerHTML = months.map(m => `<option value="${m}">${monthLabel(m)}</option>`).join("");
+  $("dkMonth").value = ym;
+}
+
+function niceMax(v){
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  return Math.ceil(v / p) * p;
+}
+
+function lineSVG(series, selIdx){
+  const W = 720, H = 260, pl = 46, pr = 16, pt = 16, pb = 28;
+  const n = series.length;
+  const maxV = Math.max(1, ...series.map(s => s.m.pm));
+  const top = niceMax(maxV);
+  const x = i => pl + i * (W - pl - pr) / Math.max(1, n - 1);
+  const y = v => pt + (H - pt - pb) * (1 - v / top);
+  const pts = series.map((s, i) => [x(i), y(s.m.pm)]);
+  const linePath = "M" + pts.map(q => q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" L");
+  const area = `${linePath} L${x(n-1).toFixed(1)},${H-pb} L${x(0).toFixed(1)},${H-pb} Z`;
+
+  let grid = "";
+  for (let k = 0; k <= 4; k++) {
+    const v = top * k / 4, yy = y(v);
+    grid += `<line x1="${pl}" x2="${W-pr}" y1="${yy}" y2="${yy}" stroke="#2f2758"/>`;
+    grid += `<text x="${pl-8}" y="${yy+4}" text-anchor="end" fill="#8b84b3" font-size="11">${Math.round(v)}</text>`;
+  }
+
+  let xl = "";
+  series.forEach((s, i) => {
+    if (i % 5 === 0 || i === n - 1) xl += `<text x="${x(i)}" y="${H-8}" text-anchor="middle" fill="#8b84b3" font-size="11">${i+1}</text>`;
+  });
+
+  const dots = pts.map((q, i) => i === selIdx
+    ? `<circle cx="${q[0]}" cy="${q[1]}" r="6" fill="#fff" stroke="#c026d3" stroke-width="3"/>`
+    : `<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="#c4b5fd"/>`).join("");
+
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">
+    <defs><linearGradient id="gArea" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#a78bfa" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#a78bfa" stop-opacity="0"/>
+    </linearGradient></defs>
+    ${grid}
+    <path d="${area}" fill="url(#gArea)"/>
+    <path d="${linePath}" fill="none" stroke="#a78bfa" stroke-width="2.5"/>
+    ${dots}${xl}
+  </svg>`;
+}
+
+function donutSVG(kotak, menu){
+  const total = kotak + menu;
+  if (!total) return '<div class="dk-empty">Belum ada data untuk bulan ini</div>';
+  const r = 70, c = 2 * Math.PI * r;
+  const pk = kotak / total;
+  const dash = c * pk;
+  return `
+    <svg viewBox="0 0 220 220" width="100%" style="max-width:230px;display:block;margin:0 auto">
+      <circle cx="110" cy="110" r="${r}" fill="none" stroke="#2a2350" stroke-width="22"/>
+      <circle cx="110" cy="110" r="${r}" fill="none" stroke="#a78bfa" stroke-width="22"
+        stroke-dasharray="${dash} ${c}" transform="rotate(-90 110 110)"/>
+      <circle cx="110" cy="110" r="${r}" fill="none" stroke="#34d399" stroke-width="22"
+        stroke-dasharray="${c - dash} ${c}" stroke-dashoffset="${-dash}" transform="rotate(-90 110 110)"/>
+      <text x="110" y="112" text-anchor="middle" fill="#fff" font-size="26" font-weight="bold">${Math.round(pk * 100)}%</text>
+      <text x="110" y="132" text-anchor="middle" fill="#8b84b3" font-size="11">kotak</text>
+    </svg>
+    <div class="dk-legend">
+      <span><i style="background:#a78bfa"></i>Kotak: ${kotak}</span>
+      <span><i style="background:#34d399"></i>Menu Sehat: ${menu}</span>
+    </div>`;
+}
+
+function miniBars(series, idx, f, color){
+  const from = Math.max(0, idx - 6);
+  const vals = series.slice(from, idx + 1).map(s => f(s.m));
+  const mx = Math.max(1, ...vals);
+  return `<div class="dk-bars">${vals.map(v =>
+    `<div style="height:${Math.max(6, v / mx * 100)}%;background:${color}"></div>`).join("")}</div>`;
+}
+
+function buildTables(obj){
+  if (Object.keys(obj).length === 0) {
+    return '<div class="dk-empty">Belum ada data order untuk tanggal ini.</div>';
+  }
+  const sums = [0,0,0,0,0,0,0,0];
+  const deptRows = DEPTS.map(d => {
+    const c = COLS.map(col => gv(obj, d, col));
+    const pm = c[0] + c[1] + c[3] + c[4];
+    const sn = c[2] + c[5];
+    c.forEach((n, i) => sums[i] += n);
+    sums[6] += pm;
+    sums[7] += sn;
+    return `<tr><td class="name">${d}</td>${c.map(n => `<td>${n}</td>`).join("")}<td>${pm}</td><td>${sn}</td></tr>`;
+  }).join("");
+
+  const jbRows = JB_WAKTU.map(([w, label]) => {
+    const k = jo(obj, w, "kotak"), p = jo(obj, w, "prasmanan");
+    return `<tr><td class="name">${label}</td><td>${k}</td><td>${p}</td><td>${k + p}</td></tr>`;
+  }).join("");
+  const jbK = JB_WAKTU.reduce((s, [w]) => s + jo(obj, w, "kotak"), 0);
+  const jbP = JB_WAKTU.reduce((s, [w]) => s + jo(obj, w, "prasmanan"), 0);
+
+  const messRows = MESS_KEYS.map(([k, label]) => {
+    const n = Number(obj._mess && obj._mess[k]) || 0;
+    return `<tr><td class="name">${label}</td><td>${n}</td></tr>`;
+  }).join("");
+  const messTotal = MESS_KEYS.reduce((s, [k]) => s + (Number(obj._mess && obj._mess[k]) || 0), 0);
+
+  return `
+    <div class="dk-table-wrap">
+      <table>
+        <thead><tr>
+          <th class="name">Departemen</th>
+          <th>Kotak S1</th><th>Menu Sehat S1</th><th>Snack S1</th>
+          <th>Kotak S2</th><th>Menu Sehat S2</th><th>Snack S2</th>
+          <th>Total Packmeal</th><th>Total Snack</th>
+        </tr></thead>
+        <tbody>${deptRows}</tbody>
+        <tfoot><tr><td class="name">TOTAL</td>${sums.map(n => `<td>${n}</td>`).join("")}</tr></tfoot>
+      </table>
+    </div>
+    <div class="dk-table-wrap">
+      <table style="min-width:520px">
+        <thead><tr><th class="name">Order Mess – Jaya Bersama</th><th>Jaya Bersama Kotak</th><th>Jaya Bersama Prasmanan</th><th>Total</th></tr></thead>
+        <tbody>${jbRows}</tbody>
+        <tfoot><tr><td class="name">TOTAL</td><td>${jbK}</td><td>${jbP}</td><td>${jbK + jbP}</td></tr></tfoot>
+      </table>
+    </div>
+    <div class="dk-table-wrap">
+      <table style="min-width:360px">
+        <thead><tr><th class="name">Makan di Mess – Staff Level 1</th><th>Jumlah</th></tr></thead>
+        <tbody>${messRows}</tbody>
+        <tfoot><tr><td class="name">TOTAL</td><td>${messTotal}</td></tr></tfoot>
+      </table>
+    </div>`;
+}
+
+function renderMonitor(){
+  const date = $("dkDate").value;
+  if (!date) return;
+  const ym = date.slice(0, 7);
+  $("dkMonth").value = ym;
+  const series = monthSeries(ym);
+  const selIdx = Number(date.slice(8, 10)) - 1;
+  const selObj = series[selIdx].obj;
+  const sel = series[selIdx].m;
+
+  const sum = f => series.reduce((s, x) => s + f(x.m), 0);
+  const tot = {
+    pm: sum(m => m.pm), sn: sum(m => m.snack), jb: sum(m => m.jb),
+    mess: sum(m => m.mess), kotak: sum(m => m.kotak), menu: sum(m => m.menu)
+  };
+
+  const withData = series.filter(x => x.has);
+  const last = withData.length ? withData[withData.length - 1].date : null;
+
+  $("dkTitle").textContent = "Dashboard Order Packmeal – " + monthLabel(ym);
+  $("dkHeroSub").textContent = last
+    ? `Data terakhir: ${formatTanggal(last)} | ${withData.length} hari tercatat bulan ini`
+    : "Belum ada data untuk bulan ini";
+  $("dkHeroPm").textContent = sel.pm;
+  $("dkHeroSn").textContent = sel.snack;
+  $("dkHeroMess").textContent = sel.mess;
+
+  const kpis = [
+    { l: "Total Packmeal", v: tot.pm, f: m => m.pm, c: "#a78bfa" },
+    { l: "Total Snack", v: tot.sn, f: m => m.snack, c: "#34d399" },
+    { l: "Order Mess Jaya Bersama", v: tot.jb, f: m => m.jb, c: "#f5b82e" },
+    { l: "Makan Mess Level 1", v: tot.mess, f: m => m.mess, c: "#f472b6" }
+  ];
+  $("dkKpis").innerHTML = kpis.map(k =>
+    `<div class="dk-card dk-kpi"><div class="val">${k.v}</div><div class="lbl">${k.l} (bulan ini)</div>${miniBars(series, selIdx, k.f, k.c)}</div>`
+  ).join("");
+
+  $("dkLine").innerHTML = lineSVG(series, selIdx);
+  $("dkDonut").innerHTML = donutSVG(tot.kotak, tot.menu);
+  $("dkTables").innerHTML = buildTables(selObj);
+  $("dkDateLabel").textContent = "– " + formatTanggal(date);
+}
+
+// Pilih bulan: tanggal diarahkan ke tanggal pertama yang punya data (atau tanggal 1)
+$("dkMonth").addEventListener("change", () => {
+  const ym = $("dkMonth").value;
+  const series = monthSeries(ym);
+  const first = series.find(x => x.has);
+  $("dkDate").value = first ? first.date : ym + "-01";
+  renderMonitor();
+});
+
+// Pilih tanggal: bulan mengikuti tanggal
+$("dkDate").addEventListener("change", () => {
+  const date = $("dkDate").value;
+  if (!date) return;
+  const ym = date.slice(0, 7);
+  if (![...$("dkMonth").options].some(o => o.value === ym)) fillMonthOptions(ym);
+  renderMonitor();
+});
+
+/* ---------- START ---------- */
+showPage("home");
+</script>
+</body>
+</html>
