@@ -226,6 +226,8 @@
       <div class="cards">
         <div class="stat"><small>Packmeal Shift 1</small><b id="pmS1">0</b></div>
         <div class="stat"><small>Packmeal Shift 2</small><b id="pmS2">0</b></div>
+        <div class="stat"><small>Menu Sehat Shift 1</small><b id="msS1">0</b></div>
+        <div class="stat"><small>Menu Sehat Shift 2</small><b id="msS2">0</b></div>
         <div class="stat"><small>Snack Shift 1</small><b id="snS1">0</b></div>
         <div class="stat"><small>Snack Shift 2</small><b id="snS2">0</b></div>
         <div class="stat total"><small>Orderan Level 1</small><b id="messAll">0</b></div>
@@ -667,8 +669,10 @@ function renderRekap(){
     foot.appendChild(tr);
   });
 
-  $("pmS1").textContent = tt[6];
-  $("pmS2").textContent = tt[7];
+  $("pmS1").textContent = tt[0];
+  $("pmS2").textContent = tt[3];
+  $("msS1").textContent = tt[1];
+  $("msS2").textContent = tt[4];
   $("snS1").textContent = tt[8];
   $("snS2").textContent = tt[9];
   renderMessRekap();
