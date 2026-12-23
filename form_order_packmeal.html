@@ -1096,15 +1096,13 @@ function lineSVG(series, selIdx){
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">${grid}${body}${xl}</svg>${legend}`;
 }
 
-// Harga satuan (Rupiah)
-const HARGA_SATUAN = { kotak: 25000, menu: 25000, sn: 12000, jbk: 25000, jbp: 25000, mess: 35000 };
+// Kategori biaya catering (harga per satuan dalam Rupiah)
 const COST_ITEMS = [
-  { l: "Packmeal (Kotak)", k: "kotak", c: "#a78bfa" },
-  { l: "Menu Sehat", k: "menu", c: "#34d399" },
-  { l: "Snack", k: "sn", c: "#60a5fa" },
-  { l: "Mess Jaya Bersama (Kotak)", k: "jbk", c: "#f5b82e" },
-  { l: "Mess Jaya Bersama (Prasmanan)", k: "jbp", c: "#fb923c" },
-  { l: "Makan Level 1", k: "mess", c: "#f472b6" }
+  { l: "Packmeal", keys: ["kotak"], price: 25000, c: "#a78bfa" },
+  { l: "Snack", keys: ["sn"], price: 12000, c: "#60a5fa" },
+  { l: "Mess Jaya Bersama", keys: ["jbk", "jbp"], price: 25000, c: "#f5b82e" },
+  { l: "Menu Sehat", keys: ["menu"], price: 25000, c: "#34d399" },
+  { l: "Makan Level 1", keys: ["mess"], price: 35000, c: "#f472b6" }
 ];
 
 function rupiah(n){
@@ -1113,8 +1111,8 @@ function rupiah(n){
 
 function costDonutSVG(t){
   const items = COST_ITEMS.map(it => {
-    const qty = t[it.k] || 0;
-    return { ...it, qty, amt: qty * HARGA_SATUAN[it.k] };
+    const qty = it.keys.reduce((s, k) => s + (t[k] || 0), 0);
+    return { ...it, qty, amt: qty * it.price };
   });
   const total = items.reduce((s, it) => s + it.amt, 0);
   if (!total) return '<div class="dk-empty">Belum ada data untuk bulan ini</div>';
@@ -1123,14 +1121,16 @@ function costDonutSVG(t){
   let cum = 0;
   const segs = items.filter(it => it.amt > 0).map(it => {
     const len = c * it.amt / total;
-    const seg = `<circle cx="110" cy="110" r="${r}" fill="none" stroke="${it.c}" stroke-width="22" stroke-dasharray="${len} ${c}" stroke-dashoffset="${-cum}" transform="rotate(-90 110 110)"/>`;
+    const pct = Math.round(it.amt / total * 100);
+    const tip = `${it.l}<br>${it.qty} x ${rupiah(it.price)} = <b>${rupiah(it.amt)}</b> (${pct}%)`;
+    const seg = `<circle cx="110" cy="110" r="${r}" fill="none" stroke="${it.c}" stroke-width="22" stroke-dasharray="${len} ${c}" stroke-dashoffset="${-cum}" transform="rotate(-90 110 110)" data-tip="${tip}"/>`;
     cum += len;
     return seg;
   }).join("");
 
   const list = items.map(it => `<div>
       <i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${it.c};margin-right:6px"></i>${it.l}<br>
-      <span style="color:#8b84b3">${it.qty} x ${rupiah(HARGA_SATUAN[it.k])} = </span><b>${rupiah(it.amt)}</b>
+      <span style="color:#8b84b3">${it.qty} x ${rupiah(it.price)} = </span><b>${rupiah(it.amt)}</b>
     </div>`).join("");
 
   return `
