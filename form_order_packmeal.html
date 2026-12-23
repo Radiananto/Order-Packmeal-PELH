@@ -731,6 +731,21 @@ $("csvBtn").addEventListener("click", async () => {
   else showMsg("Unduh tidak tersedia di tampilan ini. Coba buka link di browser.", "msg2");
 });
 
+// Gambar rekap: salinan judul + tabel dengan lebar tetap (tanpa kartu ringkasan),
+// agar hasilnya sama di HP maupun komputer.
+async function buildShareCanvas(){
+  const wrap = document.createElement("div");
+  wrap.className = "capture";
+  wrap.style.cssText = "position:fixed;left:-10000px;top:0;width:1100px;background:#fff;padding:16px";
+  wrap.innerHTML = $("rekapCapture").innerHTML;
+  document.body.appendChild(wrap);
+  try {
+    return await html2canvas(wrap, { scale: 2, backgroundColor: "#ffffff", width: 1100, windowWidth: 1200 });
+  } finally {
+    wrap.remove();
+  }
+}
+
 $("shareImgBtn").addEventListener("click", async () => {
   if (typeof html2canvas === "undefined") {
     showMsg("Pembuat gambar belum termuat. Cek koneksi internet, atau gunakan Bagikan ke WA (teks).", "msg2");
@@ -738,7 +753,7 @@ $("shareImgBtn").addEventListener("click", async () => {
   }
   showMsg("Membuat gambar...", "msg2");
   try {
-    const canvas = await html2canvas($("rekapCapture"), { scale: 2, backgroundColor: "#ffffff" });
+    const canvas = await buildShareCanvas();
     const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
     const fname = "rekap-packmeal-" + tanggal.value + ".png";
     const file = new File([blob], fname, { type: "image/png" });
