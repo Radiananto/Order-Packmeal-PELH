@@ -731,13 +731,13 @@ $("csvBtn").addEventListener("click", async () => {
   else showMsg("Unduh tidak tersedia di tampilan ini. Coba buka link di browser.", "msg2");
 });
 
-// Gambar rekap: salinan judul + tabel dengan lebar tetap (tanpa kartu ringkasan),
+// Gambar rekap: salinan kartu ringkasan + judul + tabel dengan lebar tetap,
 // agar hasilnya sama di HP maupun komputer.
 async function buildShareCanvas(){
   const wrap = document.createElement("div");
   wrap.className = "capture";
   wrap.style.cssText = "position:fixed;left:-10000px;top:0;width:1100px;background:#fff;padding:16px";
-  wrap.innerHTML = $("rekapCapture").innerHTML;
+  wrap.innerHTML = document.querySelector("#viewRekap .cards").outerHTML + $("rekapCapture").innerHTML;
   document.body.appendChild(wrap);
   try {
     return await html2canvas(wrap, { scale: 2, backgroundColor: "#ffffff", width: 1100, windowWidth: 1200 });
