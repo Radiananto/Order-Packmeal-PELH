@@ -394,7 +394,7 @@ function showPage(name){
   if (name === "monitor") {
     if (!$("dkDate").value) $("dkDate").value = tanggal.value;
     fillMonthOptions($("dkDate").value.slice(0,7));
-    renderMonitor();
+    loadAndRender();
     $("pageMonitor").scrollTop = 0;
   }
   window.scrollTo(0, 0);
@@ -984,27 +984,62 @@ function dayMetrics(obj){
 }
 
 // Data setiap tanggal dalam satu bulan (YYYY-MM)
-function monthSeries(ym){
+// ----- Data bulan dari Google Sheet -----
+let monthDays = {};   // ym -> { "YYYY-MM-DD": { dept, jb, mess } }
+let monReq = 0;
+
+async function fetchMonth(ym){
+  const res = await fetch(SHEETS_URL + "?month=" + encodeURIComponent(ym), { cache: "no-store" });
+  const json = await res.json();
+  if (!json.ok) throw new Error(json.error || "Gagal");
+  return json.days || {};
+}
+
+function dayToObj(day){
+  const obj = { _jb: {}, _mess: {} };
+  if (!day) return obj;
+  Object.keys(day.dept || {}).forEach(d => { obj[d] = day.dept[d]; });
+  Object.keys(day.jb || {}).forEach(w => { obj._jb[w] = day.jb[w]; });
+  obj._mess = day.mess || {};
+  return obj;
+}
+
+function monthSeries(ym, days){
   const [y, m] = ym.split("-").map(Number);
   const n = new Date(y, m, 0).getDate();
   const arr = [];
   for (let d = 1; d <= n; d++) {
     const ds = ym + "-" + pad(d);
-    const obj = readDay(ds);
-    arr.push({ date: ds, has: Object.keys(obj).length > 0, m: dayMetrics(obj), obj });
+    const day = days && days[ds];
+    const obj = dayToObj(day);
+    arr.push({ date: ds, has: !!day, m: dayMetrics(obj), obj });
   }
   return arr;
 }
 
-// Daftar bulan yang punya data, ditambah bulan terpilih
 function fillMonthOptions(ym){
-  const set = new Set([tanggal.value.slice(0,7), ym]);
-  Object.keys(localStorage).forEach(k => {
-    if (k.startsWith("pm-order-")) set.add(k.slice(9, 16));
-  });
-  const months = [...set].filter(Boolean).sort();
+  const months = [];
+  for (let y = 2026; y <= 2027; y++) for (let m = 1; m <= 12; m++) months.push(y + "-" + pad(m));
+  if (ym && !months.includes(ym)) months.push(ym);
   $("dkMonth").innerHTML = months.map(m => `<option value="${m}">${monthLabel(m)}</option>`).join("");
   $("dkMonth").value = ym;
+}
+
+async function loadAndRender(){
+  const date = $("dkDate").value;
+  if (!date) return;
+  const ym = date.slice(0, 7);
+  const req = ++monReq;
+  $("dkHeroSub").textContent = "Memuat data dari Google Sheet...";
+  try {
+    const days = await fetchMonth(ym);
+    if (req !== monReq) return;
+    monthDays[ym] = days;
+    renderMonitor();
+  } catch (e) {
+    if (req !== monReq) return;
+    $("dkHeroSub").textContent = "Gagal memuat data dari Google Sheet. Cek URL Apps Script dan koneksi internet.";
+  }
 }
 
 function niceMax(v){
@@ -1183,7 +1218,7 @@ function renderMonitor(){
   if (!date) return;
   const ym = date.slice(0, 7);
   $("dkMonth").value = ym;
-  const series = monthSeries(ym);
+  const series = monthSeries(ym, monthDays[ym]);
   const selIdx = Number(date.slice(8, 10)) - 1;
   const selObj = series[selIdx].obj;
   const sel = series[selIdx].m;
@@ -1225,13 +1260,18 @@ function renderMonitor(){
   $("dkDateLabel").textContent = "– " + formatTanggal(date);
 }
 
-// Pilih bulan: tanggal diarahkan ke tanggal pertama yang punya data (atau tanggal 1)
-$("dkMonth").addEventListener("change", () => {
+// Pilih bulan: tanggal diarahkan ke tanggal pertama yang punya data di Sheet
+$("dkMonth").addEventListener("change", async () => {
   const ym = $("dkMonth").value;
-  const series = monthSeries(ym);
-  const first = series.find(x => x.has);
-  $("dkDate").value = first ? first.date : ym + "-01";
-  renderMonitor();
+  try {
+    const days = await fetchMonth(ym);
+    monthDays[ym] = days;
+    const first = Object.keys(days).sort()[0];
+    $("dkDate").value = first || ym + "-01";
+  } catch (e) {
+    $("dkDate").value = ym + "-01";
+  }
+  loadAndRender();
 });
 
 // Pilih tanggal: bulan mengikuti tanggal
@@ -1240,49 +1280,8 @@ $("dkDate").addEventListener("change", () => {
   if (!date) return;
   const ym = date.slice(0, 7);
   if (![...$("dkMonth").options].some(o => o.value === ym)) fillMonthOptions(ym);
-  renderMonitor();
+  loadAndRender();
 });
-
-/* ---------- POP-UP GRAFIK ---------- */
-function showTip(e, html){
-  const tip = $("dkTip");
-  tip.innerHTML = html;
-  tip.classList.add("on");
-  const w = tip.offsetWidth, h = tip.offsetHeight;
-  let x = e.clientX + 14, y = e.clientY + 14;
-  if (x + w > innerWidth - 8) x = e.clientX - w - 14;
-  if (y + h > innerHeight - 8) y = e.clientY - h - 14;
-  tip.style.left = x + "px";
-  tip.style.top = y + "px";
-}
-
-function hideTip(){
-  $("dkTip").classList.remove("on");
-}
-
-function lineTip(e){
-  const svg = e.target.closest && e.target.closest("#dkLine svg");
-  if (!svg || !svg.__series) return false;
-  const rect = svg.getBoundingClientRect();
-  const W = 720, pl = 46, pr = 16;
-  const px = (e.clientX - rect.left) / rect.width * W;
-  const n = svg.__series.length;
-  let idx = Math.round((px - pl) / (W - pl - pr) * (n - 1));
-  idx = Math.max(0, Math.min(n - 1, idx));
-  const s = svg.__series[idx];
-  const rows = DK_LINES.map(L =>
-    `<div><span style="color:${L.c}">●</span> ${L.l}: <b>${L.f(s.m)}</b></div>`).join("");
-  showTip(e, `<div style="color:#c4b5fd;margin-bottom:4px">${formatTanggal(s.date)}</div>${rows}`);
-  return true;
-}
-
-$("pageMonitor").addEventListener("mousemove", e => {
-  const tipEl = e.target.closest && e.target.closest("[data-tip]");
-  if (tipEl) { showTip(e, tipEl.dataset.tip); return; }
-  if (lineTip(e)) return;
-  hideTip();
-});
-$("pageMonitor").addEventListener("mouseleave", hideTip);
 
 /* ---------- START ---------- */
 showPage("monitor");
