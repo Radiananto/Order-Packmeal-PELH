@@ -295,7 +295,7 @@
       <div class="dk-top">
         <div class="dk-title" id="dkTitle">Dashboard Order Packmeal</div>
         <div class="dk-controls">
-          <select id="dkMonth"></select>
+          <select id="dkMode"><option value="monthly" selected>Monthly</option><option value="daily">Daily</option></select>
           <input type="date" id="dkDate">
           <button class="dk-btn" id="dkInputBtn">+ Input Order Packmeal</button>
         </div>
@@ -318,12 +318,12 @@
 
       <div class="dk-row">
         <div class="dk-card">
-          <h3>Order per Hari</h3>
-          <div class="sub">Perkembangan tiap parameter per tanggal pada bulan terpilih</div>
+          <h3 id="dkLineTitle">Order per Hari</h3>
+          <div class="sub" id="dkLineSub">Perkembangan tiap parameter per tanggal pada bulan terpilih</div>
           <div id="dkLine"></div>
         </div>
         <div class="dk-card">
-          <h3>Total Cost Catering Monthly</h3>
+          <h3 id="dkCostTitle">Total Cost Catering Monthly</h3>
           <div class="sub">Estimasi biaya bulan terpilih dari jumlah order dan harga satuan</div>
           <div id="dkDonut"></div>
         </div>
@@ -393,7 +393,6 @@ function showPage(name){
   }
   if (name === "monitor") {
     if (!$("dkDate").value) $("dkDate").value = tanggal.value;
-    fillMonthOptions($("dkDate").value.slice(0,7));
     loadAndRender();
     $("pageMonitor").scrollTop = 0;
   }
@@ -1017,14 +1016,6 @@ function monthSeries(ym, days){
   return arr;
 }
 
-function fillMonthOptions(ym){
-  const months = [];
-  for (let y = 2026; y <= 2027; y++) for (let m = 1; m <= 12; m++) months.push(y + "-" + pad(m));
-  if (ym && !months.includes(ym)) months.push(ym);
-  $("dkMonth").innerHTML = months.map(m => `<option value="${m}">${monthLabel(m)}</option>`).join("");
-  $("dkMonth").value = ym;
-}
-
 async function loadAndRender(){
   const date = $("dkDate").value;
   if (!date) return;
@@ -1213,75 +1204,144 @@ function buildTables(obj){
     </div>`;
 }
 
+// Grafik batang untuk satu tanggal (mode Daily)
+function dayBarSVG(sel){
+  const items = [
+    { l: "Packmeal Shift 1", v: sel.pm1, c: "#a78bfa" },
+    { l: "Packmeal Shift 2", v: sel.pm2, c: "#34d399" },
+    { l: "Order Mess Jaya Bersama", v: sel.jb, c: "#f5b82e" },
+    { l: "Makan Level 1", v: sel.mess, c: "#f472b6" }
+  ];
+  const W = 720, rowH = 56, top = 30;
+  const H = top + items.length * rowH + 10;
+  const max = niceMax(Math.max(1, ...items.map(i => i.v)));
+  let out = "";
+  items.forEach((it, i) => {
+    const y = top + i * rowH;
+    const bw = (W - 260 - 70) * it.v / max;
+    out += `<rect x="0" y="${y-14}" width="${W}" height="${rowH-8}" fill="transparent" data-tip="${it.l}<br>Jumlah: <b>${it.v}</b>"/>`;
+    out += `<text x="0" y="${y+8}" fill="#e7e3f5" font-size="13">${it.l}</text>`;
+    out += `<rect x="260" y="${y-4}" width="${Math.max(2, bw)}" height="20" rx="5" fill="${it.c}"/>`;
+    out += `<text x="${260 + bw + 8}" y="${y+12}" fill="#fff" font-size="13" font-weight="bold">${it.v}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">${out}</svg>`;
+}
+
 function renderMonitor(){
   const date = $("dkDate").value;
   if (!date) return;
+  const mode = $("dkMode").value;
+  const daily = mode === "daily";
   const ym = date.slice(0, 7);
-  $("dkMonth").value = ym;
+
   const series = monthSeries(ym, monthDays[ym]);
   const selIdx = Number(date.slice(8, 10)) - 1;
   const selObj = series[selIdx].obj;
   const sel = series[selIdx].m;
 
   const sum = f => series.reduce((s, x) => s + f(x.m), 0);
-  const tot = {
-    pm: sum(m => m.pm), pm1: sum(m => m.pm1), pm2: sum(m => m.pm2),
-    sn: sum(m => m.snack), jb: sum(m => m.jb),
-    jbk: sum(m => m.jbk), jbp: sum(m => m.jbp),
-    mess: sum(m => m.mess), kotak: sum(m => m.kotak), menu: sum(m => m.menu)
-  };
+  const tot = daily
+    ? { pm: sel.pm, pm1: sel.pm1, pm2: sel.pm2, sn: sel.snack, jb: sel.jb, jbk: sel.jbk, jbp: sel.jbp, mess: sel.mess, kotak: sel.kotak, menu: sel.menu }
+    : {
+        pm: sum(m => m.pm), pm1: sum(m => m.pm1), pm2: sum(m => m.pm2),
+        sn: sum(m => m.snack), jb: sum(m => m.jb),
+        jbk: sum(m => m.jbk), jbp: sum(m => m.jbp),
+        mess: sum(m => m.mess), kotak: sum(m => m.kotak), menu: sum(m => m.menu)
+      };
 
   const withData = series.filter(x => x.has);
   const last = withData.length ? withData[withData.length - 1].date : null;
+  const suffix = daily ? "(tanggal ini)" : "(bulan ini)";
 
-  $("dkTitle").textContent = "Dashboard Order Packmeal – " + monthLabel(ym);
-  $("dkHeroSub").textContent = last
-    ? `Data terakhir: ${formatTanggal(last)} | ${withData.length} hari tercatat bulan ini`
-    : "Belum ada data untuk bulan ini";
+  $("dkTitle").textContent = daily
+    ? "Dashboard Order Packmeal – " + formatTanggal(date)
+    : "Dashboard Order Packmeal – " + monthLabel(ym);
+  if (daily) {
+    $("dkHeroSub").textContent = series[selIdx].has
+      ? "Data tanggal ini sudah tercatat"
+      : "Belum ada data untuk tanggal ini";
+  } else {
+    $("dkHeroSub").textContent = last
+      ? `Data terakhir: ${formatTanggal(last)} | ${withData.length} hari tercatat bulan ini`
+      : "Belum ada data untuk bulan ini";
+  }
   $("dkHeroPm").textContent = sel.pm;
   $("dkHeroSn").textContent = sel.snack;
   $("dkHeroMess").textContent = sel.mess;
 
   const kpis = [
-    { l: "Packmeal Shift 1", v: tot.pm1, f: m => m.pm1, c: "#a78bfa" },
-    { l: "Packmeal Shift 2", v: tot.pm2, f: m => m.pm2, c: "#34d399" },
-    { l: "Order Mess Jaya Bersama", v: tot.jb, f: m => m.jb, c: "#f5b82e" },
-    { l: "Makan Level 1", v: tot.mess, f: m => m.mess, c: "#f472b6" }
+    { l: "Packmeal Shift 1", v: daily ? sel.pm1 : tot.pm1, f: m => m.pm1, c: "#a78bfa" },
+    { l: "Packmeal Shift 2", v: daily ? sel.pm2 : tot.pm2, f: m => m.pm2, c: "#34d399" },
+    { l: "Order Mess Jaya Bersama", v: daily ? sel.jb : tot.jb, f: m => m.jb, c: "#f5b82e" },
+    { l: "Makan Level 1", v: daily ? sel.mess : tot.mess, f: m => m.mess, c: "#f472b6" }
   ];
   $("dkKpis").innerHTML = kpis.map(k =>
-    `<div class="dk-card dk-kpi"><div class="val">${k.v}</div><div class="lbl">${k.l} (bulan ini)</div>${miniBars(series, selIdx, k.f, k.c, k.l)}</div>`
+    `<div class="dk-card dk-kpi"><div class="val">${k.v}</div><div class="lbl">${k.l} ${suffix}</div>${daily ? "" : miniBars(series, selIdx, k.f, k.c, k.l)}</div>`
   ).join("");
 
-  $("dkLine").innerHTML = lineSVG(series, selIdx);
-  const chart = $("dkLine").querySelector("svg");
-  if (chart) chart.__series = series;
+  if (daily) {
+    $("dkLineTitle").textContent = "Order per Parameter";
+    $("dkLineSub").textContent = "Jumlah order tiap parameter pada tanggal terpilih";
+    $("dkLine").innerHTML = dayBarSVG(sel);
+  } else {
+    $("dkLineTitle").textContent = "Order per Hari";
+    $("dkLineSub").textContent = "Perkembangan tiap parameter per tanggal pada bulan terpilih";
+    $("dkLine").innerHTML = lineSVG(series, selIdx);
+    const chart = $("dkLine").querySelector("svg");
+    if (chart) chart.__series = series;
+  }
+
+  $("dkCostTitle").textContent = daily ? "Total Cost Catering Harian" : "Total Cost Catering Monthly";
   $("dkDonut").innerHTML = costDonutSVG(tot);
   $("dkTables").innerHTML = buildTables(selObj);
   $("dkDateLabel").textContent = "– " + formatTanggal(date);
 }
 
-// Pilih bulan: tanggal diarahkan ke tanggal pertama yang punya data di Sheet
-$("dkMonth").addEventListener("change", async () => {
-  const ym = $("dkMonth").value;
-  try {
-    const days = await fetchMonth(ym);
-    monthDays[ym] = days;
-    const first = Object.keys(days).sort()[0];
-    $("dkDate").value = first || ym + "-01";
-  } catch (e) {
-    $("dkDate").value = ym + "-01";
-  }
-  loadAndRender();
-});
+// Pilih tanggal: bulan mengikuti tanggal secara otomatis
+$("dkDate").addEventListener("change", () => { if ($("dkDate").value) loadAndRender(); });
 
-// Pilih tanggal: bulan mengikuti tanggal
-$("dkDate").addEventListener("change", () => {
-  const date = $("dkDate").value;
-  if (!date) return;
-  const ym = date.slice(0, 7);
-  if (![...$("dkMonth").options].some(o => o.value === ym)) fillMonthOptions(ym);
-  loadAndRender();
+$("dkMode").addEventListener("change", renderMonitor);
+
+/* ---------- POP-UP GRAFIK ---------- */
+function showTip(e, html){
+  const tip = $("dkTip");
+  tip.innerHTML = html;
+  tip.classList.add("on");
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + w > innerWidth - 8) x = e.clientX - w - 14;
+  if (y + h > innerHeight - 8) y = e.clientY - h - 14;
+  tip.style.left = x + "px";
+  tip.style.top = y + "px";
+}
+
+function hideTip(){
+  $("dkTip").classList.remove("on");
+}
+
+function lineTip(e){
+  const svg = e.target.closest && e.target.closest("#dkLine svg");
+  if (!svg || !svg.__series) return false;
+  const rect = svg.getBoundingClientRect();
+  const W = 720, pl = 46, pr = 16;
+  const px = (e.clientX - rect.left) / rect.width * W;
+  const n = svg.__series.length;
+  let idx = Math.round((px - pl) / (W - pl - pr) * (n - 1));
+  idx = Math.max(0, Math.min(n - 1, idx));
+  const s = svg.__series[idx];
+  const rows = DK_LINES.map(L =>
+    `<div><span style="color:${L.c}">●</span> ${L.l}: <b>${L.f(s.m)}</b></div>`).join("");
+  showTip(e, `<div style="color:#c4b5fd;margin-bottom:4px">${formatTanggal(s.date)}</div>${rows}`);
+  return true;
+}
+
+$("pageMonitor").addEventListener("mousemove", e => {
+  const tipEl = e.target.closest && e.target.closest("[data-tip]");
+  if (tipEl) { showTip(e, tipEl.dataset.tip); return; }
+  if (lineTip(e)) return;
+  hideTip();
 });
+$("pageMonitor").addEventListener("mouseleave", hideTip);
 
 /* ---------- START ---------- */
 showPage("monitor");
