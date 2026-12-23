@@ -97,6 +97,8 @@
   .dk-table-wrap{overflow-x:auto;margin-bottom:14px}
   .dk-tip{position:fixed;display:none;pointer-events:none;background:#0f0b1f;border:1px solid #a78bfa;color:#fff;padding:8px 11px;border-radius:8px;font-size:12px;line-height:1.6;z-index:99;box-shadow:0 8px 20px rgba(0,0,0,.45);white-space:nowrap}
   .dk-tip.on{display:block}
+  .dk-costlist{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:14px;font-size:12px;color:#e7e3f5}
+  @media (max-width:900px){.dk-costlist{grid-template-columns:1fr}}
   #pageMonitor table{width:100%;border-collapse:collapse;font-size:12px;min-width:0}
   #pageMonitor th,#pageMonitor td{border:1px solid #2f2758;padding:6px 8px;text-align:center;color:#e7e3f5}
   #pageMonitor th{background:#2a2350;color:#c9c2ea;font-size:11px}
@@ -321,8 +323,8 @@
           <div id="dkLine"></div>
         </div>
         <div class="dk-card">
-          <h3>Komposisi Packmeal</h3>
-          <div class="sub">Kotak vs Menu Sehat, bulan terpilih</div>
+          <h3>Total Cost Catering Monthly</h3>
+          <div class="sub">Estimasi biaya bulan terpilih dari jumlah order dan harga satuan</div>
           <div id="dkDonut"></div>
         </div>
       </div>
@@ -453,7 +455,9 @@ function fillFromPrevious(){
     }
   }));
 
-  if (changed) save();
+  // Isi otomatis hanya tampil di form; tidak disimpan ke browser sampai pengguna mengubah isian.
+  // (changed dipakai hanya untuk memastikan tidak ada penyimpanan otomatis)
+  void changed;
 }
 
 function load(){
@@ -976,7 +980,7 @@ function dayMetrics(obj){
   MESS_KEYS.forEach(([k]) => { mess += Number(obj._mess && obj._mess[k]) || 0; });
   const pm1 = DEPTS.reduce((s, d) => s + gv(obj, d, "s1k") + gv(obj, d, "s1m"), 0);
   const pm2 = DEPTS.reduce((s, d) => s + gv(obj, d, "s2k") + gv(obj, d, "s2m"), 0);
-  return { kotak, menu, pm: kotak + menu, pm1, pm2, snack, jb: jbK + jbP, mess };
+  return { kotak, menu, pm: kotak + menu, pm1, pm2, snack, jb: jbK + jbP, jbk: jbK, jbp: jbP, mess };
 }
 
 // Data setiap tanggal dalam satu bulan (YYYY-MM)
@@ -1057,26 +1061,51 @@ function lineSVG(series, selIdx){
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">${grid}${body}${xl}</svg>${legend}`;
 }
 
-function donutSVG(kotak, menu){
-  const total = kotak + menu;
+// Harga satuan (Rupiah)
+const HARGA_SATUAN = { kotak: 25000, menu: 25000, sn: 12000, jbk: 25000, jbp: 25000, mess: 35000 };
+const COST_ITEMS = [
+  { l: "Packmeal (Kotak)", k: "kotak", c: "#a78bfa" },
+  { l: "Menu Sehat", k: "menu", c: "#34d399" },
+  { l: "Snack", k: "sn", c: "#60a5fa" },
+  { l: "Mess Jaya Bersama (Kotak)", k: "jbk", c: "#f5b82e" },
+  { l: "Mess Jaya Bersama (Prasmanan)", k: "jbp", c: "#fb923c" },
+  { l: "Makan Level 1", k: "mess", c: "#f472b6" }
+];
+
+function rupiah(n){
+  return "Rp " + Number(n).toLocaleString("id-ID");
+}
+
+function costDonutSVG(t){
+  const items = COST_ITEMS.map(it => {
+    const qty = t[it.k] || 0;
+    return { ...it, qty, amt: qty * HARGA_SATUAN[it.k] };
+  });
+  const total = items.reduce((s, it) => s + it.amt, 0);
   if (!total) return '<div class="dk-empty">Belum ada data untuk bulan ini</div>';
+
   const r = 70, c = 2 * Math.PI * r;
-  const pk = kotak / total;
-  const dash = c * pk;
+  let cum = 0;
+  const segs = items.filter(it => it.amt > 0).map(it => {
+    const len = c * it.amt / total;
+    const seg = `<circle cx="110" cy="110" r="${r}" fill="none" stroke="${it.c}" stroke-width="22" stroke-dasharray="${len} ${c}" stroke-dashoffset="${-cum}" transform="rotate(-90 110 110)"/>`;
+    cum += len;
+    return seg;
+  }).join("");
+
+  const list = items.map(it => `<div>
+      <i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${it.c};margin-right:6px"></i>${it.l}<br>
+      <span style="color:#8b84b3">${it.qty} x ${rupiah(HARGA_SATUAN[it.k])} = </span><b>${rupiah(it.amt)}</b>
+    </div>`).join("");
+
   return `
     <svg viewBox="0 0 220 220" width="100%" style="max-width:230px;display:block;margin:0 auto">
       <circle cx="110" cy="110" r="${r}" fill="none" stroke="#2a2350" stroke-width="22"/>
-      <circle cx="110" cy="110" r="${r}" fill="none" stroke="#a78bfa" stroke-width="22"
-        stroke-dasharray="${dash} ${c}" transform="rotate(-90 110 110)"/>
-      <circle cx="110" cy="110" r="${r}" fill="none" stroke="#34d399" stroke-width="22"
-        stroke-dasharray="${c - dash} ${c}" stroke-dashoffset="${-dash}" transform="rotate(-90 110 110)"/>
-      <text x="110" y="112" text-anchor="middle" fill="#fff" font-size="26" font-weight="bold">${Math.round(pk * 100)}%</text>
-      <text x="110" y="132" text-anchor="middle" fill="#8b84b3" font-size="11">kotak</text>
+      ${segs}
+      <text x="110" y="104" text-anchor="middle" fill="#8b84b3" font-size="11">Total</text>
+      <text x="110" y="124" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">${rupiah(total)}</text>
     </svg>
-    <div class="dk-legend">
-      <span><i style="background:#a78bfa"></i>Kotak: ${kotak}</span>
-      <span><i style="background:#34d399"></i>Menu Sehat: ${menu}</span>
-    </div>`;
+    <div class="dk-costlist">${list}</div>`;
 }
 
 function fmtShort(ds){
@@ -1163,6 +1192,7 @@ function renderMonitor(){
   const tot = {
     pm: sum(m => m.pm), pm1: sum(m => m.pm1), pm2: sum(m => m.pm2),
     sn: sum(m => m.snack), jb: sum(m => m.jb),
+    jbk: sum(m => m.jbk), jbp: sum(m => m.jbp),
     mess: sum(m => m.mess), kotak: sum(m => m.kotak), menu: sum(m => m.menu)
   };
 
@@ -1190,7 +1220,7 @@ function renderMonitor(){
   $("dkLine").innerHTML = lineSVG(series, selIdx);
   const chart = $("dkLine").querySelector("svg");
   if (chart) chart.__series = series;
-  $("dkDonut").innerHTML = donutSVG(tot.kotak, tot.menu);
+  $("dkDonut").innerHTML = costDonutSVG(tot);
   $("dkTables").innerHTML = buildTables(selObj);
   $("dkDateLabel").textContent = "– " + formatTanggal(date);
 }
