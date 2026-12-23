@@ -736,6 +736,11 @@ function tableRows(){
   return rows;
 }
 
+// Teks singkat yang ikut dikirim bersama gambar (rincian sudah ada di gambar)
+function buildWaHeader(){
+  return "*ORDERAN PACK MEAL & SNACK*\nuntuk " + formatTanggal(tanggal.value);
+}
+
 function buildWaText(){
   const out = ["*ORDERAN PACK MEAL & SNACK*", "untuk " + formatTanggal(tanggal.value), ""];
   [["SHIFT 1", "1"], ["SHIFT 2", "2"]].forEach(([title, s]) => {
@@ -799,12 +804,12 @@ $("shareImgBtn").addEventListener("click", async () => {
     const fname = "rekap-packmeal-" + tanggal.value + ".png";
     const file = new File([blob], fname, { type: "image/png" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: "Rekap Packmeal", text: buildWaText() });
+      await navigator.share({ files: [file], title: "Rekap Packmeal", text: buildWaHeader() });
       showMsg("Gambar dibagikan.", "msg2");
       return;
     }
     const res = await saveFile(fname, blob);
-    window.open("https://wa.me/?text=" + encodeURIComponent(buildWaText()), "_blank");
+    window.open("https://wa.me/?text=" + encodeURIComponent(buildWaHeader()), "_blank");
     if (res === "saved" || res === "local") showMsg("Gambar tersimpan. Lampirkan gambar tersebut di WhatsApp.", "msg2");
     else showMsg("Gambar belum tersimpan. Coba lagi.", "msg2");
   } catch (e) {
