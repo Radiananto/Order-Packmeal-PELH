@@ -330,8 +330,8 @@
 
 
   /* Saat dashboard terbuka, sembunyikan halaman di bawahnya agar tidak tembus (latar transparan) */
-  body.monitor-open > header,
   body.monitor-open main > *:not(#pageMonitor){visibility:hidden !important}
+  #pageMonitor .dk-main > header{margin:-16px -20px 16px;border-radius:0;position:relative;z-index:1}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 </head>
@@ -642,7 +642,12 @@ function save(){
 }
 
 /* ---------- NAVIGASI ---------- */
+const PAGE_HEADER = document.querySelector("body > header");
+const PAGE_MAIN = document.querySelector("body > main");
 function showPage(name){
+  // Header ikut tergulir bersama dashboard, lalu dikembalikan ke posisi semula di halaman lain
+  if (name === "monitor") $("pageMonitor").querySelector(".dk-main").prepend(PAGE_HEADER);
+  else PAGE_MAIN.before(PAGE_HEADER);
   $("pageHome").classList.toggle("hidden", name !== "home");
   $("pageInput").classList.toggle("hidden", name !== "input");
   $("pageMonitor").classList.toggle("hidden", name !== "monitor");
