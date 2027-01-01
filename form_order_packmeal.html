@@ -332,6 +332,21 @@
   /* Saat dashboard terbuka, sembunyikan halaman di bawahnya agar tidak tembus (latar transparan) */
   body.monitor-open main > *:not(#pageMonitor){visibility:hidden !important}
   #pageMonitor .dk-main > header{margin:-16px -20px 16px;border-radius:0;position:relative;z-index:1}
+
+  /* Rekap: samakan dengan format referensi (kartu terang, tabel rapi, angka rata tengah) */
+  .stat,.stat.total{background:#fff !important;border:1px solid #d9dee5 !important;border-radius:8px !important;color:#1d2430 !important;box-shadow:none !important}
+  .stat small{color:#5b6472 !important;font-size:12px}
+  .stat b{color:#1d2430 !important;font-size:22px}
+  .rekap-t{border-collapse:collapse;width:100%;background:#fff}
+  .rekap-t th,.rekap-t td{border:1px solid #d9dee5 !important;color:#1d2430 !important;text-align:center !important;padding:6px 8px}
+  .rekap-t th{background:#eef2f6 !important;font-weight:bold}
+  .rekap-t td.name,.rekap-t th.name{text-align:left !important}
+  .rekap-t tbody td{background:#fff !important}
+  .rekap-t td.tot{font-weight:normal}
+  .rekap-t tfoot td{background:#f7f9fb !important;font-weight:bold}
+  #rekapTable1 thead th.group-s1{background:#fff8d6 !important}
+  #rekapTable2 thead th.group-s2,#rekapTable2 thead th.group-s1{background:#dfeaf9 !important}
+  /* Orderan Level 1 tanpa sorotan hijau, sama seperti kartu lainnya */
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 </head>
@@ -1019,11 +1034,17 @@ function buildWaText(){
 }
 
 $("csvBtn").addEventListener("click", async () => {
-  const csv = tableRows().map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
-  const res = await saveFile("rekap-packmeal-" + tanggal.value + ".csv", "\uFEFF" + csv);
-  if (res === "saved" || res === "local") showMsg("File CSV tersimpan.", "msg2");
-  else if (res === "declined") showMsg("Unduhan dibatalkan.", "msg2");
-  else showMsg("Unduh tidak tersedia di tampilan ini. Coba buka link di browser.", "msg2");
+  const btn = $("csvBtn");
+  setBtnLoading(btn, true);
+  try {
+    const csv = tableRows().map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
+    const res = await saveFile("rekap-packmeal-" + tanggal.value + ".csv", "\uFEFF" + csv);
+    if (res === "saved" || res === "local") showMsg("File CSV tersimpan.", "msg2");
+    else if (res === "declined") showMsg("Unduhan dibatalkan.", "msg2");
+    else showMsg("Unduh tidak tersedia di tampilan ini. Coba buka link di browser.", "msg2");
+  } finally {
+    setBtnLoading(btn, false);
+  }
 });
 
 // Gambar rekap: salinan kartu ringkasan + judul + tabel dengan lebar tetap,
@@ -1047,6 +1068,8 @@ $("shareImgBtn").addEventListener("click", async () => {
     return;
   }
   showMsg("Membuat gambar...", "msg2");
+  const imgBtn = $("shareImgBtn");
+  setBtnLoading(imgBtn, true);
   try {
     const canvas = await buildShareCanvas();
     const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
@@ -1064,6 +1087,8 @@ $("shareImgBtn").addEventListener("click", async () => {
   } catch (e) {
     if (e && e.name === "AbortError") return;
     showMsg("Gagal membuat gambar. Coba Bagikan ke WA (teks).", "msg2");
+  } finally {
+    setBtnLoading(imgBtn, false);
   }
 });
 
@@ -1117,12 +1142,27 @@ function buildPayload(){
   return { tanggal: t, dept, jb, mess };
 }
 
+/* Tombol menampilkan "Loading..." selama proses berjalan */
+function setBtnLoading(btn, on, text){
+  if (!btn) return;
+  if (on) {
+    if (btn.dataset.label === undefined) btn.dataset.label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = text || "Loading...";
+  } else {
+    btn.disabled = false;
+    if (btn.dataset.label !== undefined) btn.textContent = btn.dataset.label;
+  }
+}
+
 $("sheetsBtn").addEventListener("click", async () => {
   if (!SHEETS_URL || SHEETS_URL.startsWith("PASTE_")) {
     showMsg("Isi SHEETS_URL di bagian script terlebih dahulu.", "msg2");
     return;
   }
   showMsg("Menyimpan ke Sheets...", "msg2");
+  const btn = $("sheetsBtn");
+  setBtnLoading(btn, true);
   try {
     await fetch(SHEETS_URL, {
       method: "POST",
@@ -1133,6 +1173,8 @@ $("sheetsBtn").addEventListener("click", async () => {
     showMsg("Rekap dikirim ke Sheets. Cek tab Rekap Dept di spreadsheet.", "msg2");
   } catch (e) {
     showMsg("Gagal mengirim ke Sheets. Cek koneksi internet dan URL Apps Script.", "msg2");
+  } finally {
+    setBtnLoading(btn, false);
   }
 });
 
