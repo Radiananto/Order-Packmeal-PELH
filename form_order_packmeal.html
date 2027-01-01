@@ -305,6 +305,19 @@
   }
   @media (prefers-reduced-motion:reduce){.galaxy .star{animation:none;opacity:.5}}
 
+
+  /* Dashboard monitoring: latar dibuat sedikit transparan agar galaksi terlihat */
+  #pageMonitor{background:rgba(10,20,15,.42) !important}
+  #pageMonitor .dk-side{background:rgba(12,24,18,.38) !important;border-right:1px solid rgba(34,197,94,.12) !important}
+  #pageMonitor .dk-nav:hover{background:rgba(24,48,34,.55) !important}
+  #pageMonitor .dk-nav.active{background:linear-gradient(90deg,rgba(29,90,55,.85),rgba(18,53,34,.85)) !important}
+  #pageMonitor .dk-top,.dk-top{background:rgba(18,32,24,.42) !important;border-color:rgba(34,197,94,.14) !important}
+  #pageMonitor .dk-card,.dk-card{background:rgba(18,32,24,.45) !important;border-color:rgba(34,197,94,.14) !important}
+  #pageMonitor .dk-hero,.dk-hero{background:linear-gradient(120deg,rgba(20,70,47,.5),rgba(11,31,23,.42)) !important}
+  .dk-hero-stats div{background:rgba(255,255,255,.07) !important}
+  #pageMonitor select,#pageMonitor input[type=date]{background:rgba(10,20,15,.55) !important}
+  #pageMonitor th{background:rgba(22,41,31,.55) !important}
+  #pageMonitor tfoot td{background:rgba(24,48,34,.55) !important}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 </head>
@@ -582,7 +595,10 @@ const SHEETS_URL = "https://script.google.com/macros/s/AKfycbw3L2tX33UynfvjyxeE3
 // Link spreadsheet Google Sheet untuk tombol "Open Source Data"
 const SHEET_VIEW_URL = "https://docs.google.com/spreadsheets/d/19UQzQ8jF_PHs-zv5s0bK8dW2YoAmOgAj_EEMDXWKvw8/edit?pli=1&gid=757560015#gid=757560015";
 
+function todayLocal(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 let tanggal = document.getElementById("tanggal");
+tanggal.value = todayLocal();
+document.getElementById("dkDate").value = todayLocal();
 let data = {};
 
 const $ = id => document.getElementById(id);
