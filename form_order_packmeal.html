@@ -347,6 +347,12 @@
   #rekapTable1 thead th.group-s1{background:#fff8d6 !important}
   #rekapTable2 thead th.group-s2,#rekapTable2 thead th.group-s1{background:#dfeaf9 !important}
   /* Orderan Level 1 tanpa sorotan hijau, sama seperti kartu lainnya */
+
+  /* Overlay loading pada kartu dashboard */
+  #pageMonitor .dk-loading{position:relative}
+  #pageMonitor .dk-ld{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,20,15,.55);border-radius:inherit;z-index:5;pointer-events:none}
+  #pageMonitor .dk-ld span{color:#bbf7d0;font-weight:600;font-size:13px;letter-spacing:.5px;animation:dkPulse 1.2s ease-in-out infinite alternate}
+  @keyframes dkPulse{from{opacity:.45}to{opacity:1}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 </head>
@@ -1322,11 +1328,31 @@ function monthSeries(ym, days){
   return arr;
 }
 
+/* Keterangan "Loading..." di setiap kartu dan grafik dashboard saat data bulan dimuat */
+function dkLoading(on){
+  document.querySelectorAll("#pageMonitor .dk-hero, #pageMonitor .dk-kpis, #pageMonitor .dk-card").forEach(el => {
+    let ov = el.querySelector(":scope > .dk-ld");
+    if (on) {
+      if (!ov) {
+        ov = document.createElement("div");
+        ov.className = "dk-ld";
+        ov.innerHTML = "<span>Loading...</span>";
+        el.appendChild(ov);
+      }
+      el.classList.add("dk-loading");
+    } else {
+      if (ov) ov.remove();
+      el.classList.remove("dk-loading");
+    }
+  });
+}
+
 async function loadAndRender(){
   const date = $("dkDate").value;
   if (!date) return;
   const ym = date.slice(0, 7);
   const req = ++monReq;
+  dkLoading(true);
   $("dkHeroSub").textContent = "Memuat data dari Google Sheet...";
   try {
     const days = await fetchMonth(ym);
@@ -1336,6 +1362,8 @@ async function loadAndRender(){
   } catch (e) {
     if (req !== monReq) return;
     $("dkHeroSub").textContent = "Gagal memuat data dari Google Sheet. Cek URL Apps Script dan koneksi internet.";
+  } finally {
+    if (req === monReq) dkLoading(false);
   }
 }
 
