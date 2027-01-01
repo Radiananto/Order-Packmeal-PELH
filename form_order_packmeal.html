@@ -318,6 +318,16 @@
   #pageMonitor select,#pageMonitor input[type=date]{background:rgba(10,20,15,.55) !important}
   #pageMonitor th{background:rgba(22,41,31,.55) !important}
   #pageMonitor tfoot td{background:rgba(24,48,34,.55) !important}
+
+  /* ===== PERFORMA SCROLL: hilangkan efek yang berat saat digulir ===== */
+  *,*::before,*::after{-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+  body{background-attachment:scroll !important}
+  .galaxy,.galaxy .nebula,.galaxy .star,.galaxy .comet{will-change:transform,opacity}
+  .galaxy .nebula{filter:none}
+  .galaxy .comet{box-shadow:none}
+  .galaxy .comet::after{box-shadow:none}
+  .galaxy .star{box-shadow:none !important}
+
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 </head>
@@ -1607,7 +1617,7 @@ showPage("monitor");
 <script>
 (function(){
   var g=document.querySelector('.galaxy'); if(!g) return;
-  var N=75, COLORS=['#ffffff','#dbeafe','#bfdbfe','#d1fae5','#bbf7d0'];
+  var N=45, COLORS=['#ffffff','#dbeafe','#bfdbfe','#d1fae5','#bbf7d0'];
   function r(a,b){return a+Math.random()*(b-a);}
   var frag=document.createDocumentFragment();
   for(var i=0;i<N;i++){
