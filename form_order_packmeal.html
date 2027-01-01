@@ -328,6 +328,10 @@
   .galaxy .comet::after{box-shadow:none}
   .galaxy .star{box-shadow:none !important}
 
+
+  /* Saat dashboard terbuka, sembunyikan halaman di bawahnya agar tidak tembus (latar transparan) */
+  body.monitor-open > header,
+  body.monitor-open main > *:not(#pageMonitor){visibility:hidden !important}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 </head>
@@ -642,6 +646,7 @@ function showPage(name){
   $("pageHome").classList.toggle("hidden", name !== "home");
   $("pageInput").classList.toggle("hidden", name !== "input");
   $("pageMonitor").classList.toggle("hidden", name !== "monitor");
+  document.body.classList.toggle("monitor-open", name === "monitor");
   if (name === "input") {
     load();
     renderInput();
